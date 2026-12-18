@@ -24,6 +24,7 @@
         "MQTTport" : 1883,
         "MQTTuser" : "",
         "MQTTpass" : "",
+        "TLS": false,
         "TopicPrefix": "home/silence-server"
     }
 }
