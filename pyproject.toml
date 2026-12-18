@@ -30,5 +30,5 @@ skip_covered = true
 
 [tool.mypy]
 python_version = "3.11"
-files = ["silence-server.py", "helpers", "services"]
+files = ["silence-server.py", "helpers", "services", "tools"]
 ignore_missing_imports = true
