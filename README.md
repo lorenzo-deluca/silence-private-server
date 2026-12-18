@@ -1,197 +1,159 @@
-# Silence Private Server for Astra GPS Module
-[![](https://img.shields.io/static/v1?label=Sponsor&message=%E2%9D%A4&logo=GitHub&color=%23fe8e86)](https://github.com/sponsors/lorenzo-deluca)
-[![buy me a coffee](https://img.shields.io/badge/support-buymeacoffee-222222.svg?style=flat-square)](https://www.buymeacoffee.com/lorenzodeluca)
+# Silence Private Server
 
-This is a self-hosted server solution for interfacing with the Astra GPS module of Silence and Seat electric scooters.\
-This project empowers owners to maintain control over their data, ensuring **privacy** and **independence** from the manufacturer.
+[![CI](https://github.com/lorenzo-deluca/silence-private-server/actions/workflows/ci.yml/badge.svg)](https://github.com/lorenzo-deluca/silence-private-server/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/lorenzo-deluca/silence-private-server)](https://github.com/lorenzo-deluca/silence-private-server/releases)
+[![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
+[![Sponsor](https://img.shields.io/static/v1?label=Sponsor&message=%E2%9D%A4&logo=GitHub&color=%23fe8e86)](https://github.com/sponsors/lorenzo-deluca)
+[![Buy me a coffee](https://img.shields.io/badge/support-buymeacoffee-222222.svg)](https://www.buymeacoffee.com/lorenzodeluca)
 
-This project was started by a draft idea of [**Andrea Gasparini**](https://www.linkedin.com/in/andrea-gasparini-a14824143) @88gaspa88 (88gaspa88@gmail.com).\
-I also thank technical contributions on the [Elektroroller forum](https://www.elektroroller-forum.de/viewforum.php?f=128)
+A self-hosted replacement for the Silence/Seat cloud, for the Astra telematics module of **Silence S01** and **Seat Mò** electric scooters. Your scooter talks to your own server, its data lands on your MQTT broker and in Home Assistant, and you can still turn it on, open the seat or flash the lights.
 
-If you like this project you can support me with :coffee: , with **GitHub Sponsor** or simply put a :star: to this repository :blush:
+Tested on Silence S01 Connected, Silence S01+ and Seat Mò.
 
-[![](https://img.shields.io/static/v1?label=Sponsor&message=%E2%9D%A4&logo=GitHub&color=%23fe8e86)](https://github.com/sponsors/lorenzo-deluca)
-<a href="https://www.buymeacoffee.com/lorenzodeluca" target="_blank">
-  <img src="https://www.buymeacoffee.com/assets/img/custom_images/yellow_img.png" alt="Buy Me A Coffee" width="150px">
-</a>
+> [!WARNING]
+> This project was built by analysing the traffic between the scooter and the Silence servers. It is not sponsored or supported by **Silence** or **Seat**. If you work there and would like to collaborate, write to [me@lorenzodeluca.dev](mailto:me@lorenzodeluca.dev?subject=[GitHub]Silence-Private-Server).
 
-> **Warning**
-> :warning: This software was developed by analyzing frames from/to Silence Servers, it was not sponsored or officially supported by **Silence** or **Seat**
-> If someone from **Silence** or **Seat** would like to contribute or collaborate please contact me at [me@lorenzodeluca.dev](mailto:me@lorenzodeluca.dev?subject=[GitHub]Silence-Private-Server)
+The project started from an idea by [Andrea Gasparini](https://www.linkedin.com/in/andrea-gasparini-a14824143) ([@88gaspa88](https://github.com/88gaspa88)), with technical contributions from the [elektroroller-forum.de](https://www.elektroroller-forum.de/viewforum.php?f=128) community. If you like it, put a :star: on the repository or support it with GitHub Sponsors.
 
 ## Contents
+
 - [How it works](#how-it-works)
-- [Astra Module Configuration](#astra-module-configuration)
-- [Installation](#installation)
-- [MQTT Integration](#mqtt-integration)
-- [Home Assistant Integration](#home-assistant-integration)
+- [Quick start](#quick-start)
+- [Configure the Astra module](#configure-the-astra-module)
+- [Configuration](#configuration)
+- [MQTT](#mqtt)
+- [Home Assistant](#home-assistant)
+- [Security](#security)
 - [FAQ](#faq)
-- [Support](#support)
 - [Contributing](#contributing)
 
-### Tested on Silence Scooters
-- [x] Silence S01 Connected
-- [x] Silence S01+
-- [X] Seat Mò
+## How it works
 
-## How It Works
-**SilencePrivateServer** acts as a replacement for the Silence/Seat Cloud Server.\
-It connects your Silence scooter to **your own private server**, effectively giving you control over your data. \
+```mermaid
+flowchart LR
+    S["Scooter<br/>(Astra module)"] -- "TCP, port 38955" --> P["silence-private-server"]
+    P -. "bridge mode (optional)" .-> C["Silence cloud"]
+    P -- "status, availability" --> B[("MQTT broker")]
+    B -- "commands" --> P
+    B <--> H["Home Assistant"]
+```
 
-Here's a brief overview of how it works:
+1. You point the Astra module to your public IP or dynamic DNS name instead of the Silence server, and forward the TCP port to the host running this server.
+2. The scooter connects periodically and sends binary reports. The server decodes them (see [docs/protocol.md](docs/protocol.md)) and publishes every value on MQTT.
+3. Commands published on MQTT are queued and sent to the scooter the next time it is connected.
+4. With `bridgeMode` on, everything is also forwarded to the Silence cloud, so the official app keeps working.
 
-1. **Astra Module Configuration**: The Astra module parameters need to be modified to connect to **your private server instead of the Silence server**.
-2. **TCP Port Forwarding**: Your scooter connects to your private server through a **TCP port**. This port needs to be **exposed using port forwarding**.
-3. **Dynamic DNS**: If you don't have a static public IP, you'll need to set up a dynamic DNS.
-4. **24/7 Host**: You will need a host that is up and running 24/7 to install the server (Docker, Linux or Windows) and a **MQTT Daemon** in your local network.
+Each IMEI gets its own TCP port: `BasePort` for the first scooter in `IMEI_List`, `BasePort + 1` for the second, and so on.
 
-Once the Scooter is interfaced with your private server, it **periodically connects** to the server through the exposed port and publishes its **state via MQTT**. \
-It will also be possible to send commands to the scooter like Silence/Seat App: **Power On**, **Power Off**, **Open Seat**, **Blink Lights and Horn**
+## Quick start
 
-### Astra Module Configuration
-To configure the Astra module, a **serial connection** to the module is required. \
-The serial interface is easily connected via the **ODB port in the under seat**. \
-<img src="images/Silence_UnderSeat.jpg" alt="IMEI" height="350" />
+You need a host that runs 24/7, Docker, and an MQTT broker.
 
-The pinout of the ODB port is as follows. \
-![Pinout ODB](images/SilenceSeatOBD.png)
+1. Find the IMEI of your scooter: in the Silence app open *My Vehicles*, your scooter, *Technical Sheet*. If you cannot find it, start the server anyway: the IMEI shows up in the log at the first connection.
 
-To configure the Astra module, you need to follow these steps:
+   <img src="images/SilenceApp-IMEI.png" alt="IMEI in the Silence app" height="400" />
 
-1. **TX and RX Connection**: Connect the TX and RX pins as shown in the image below. ![Pinout RS232](images/pinout.png) 
-2. **Serial Connection**: Connect to the Astra module via **RS232 serial port** with connection parameters **115200 baud, 8, N, 1**.
-3. **Terminal Commands**: Once connected, enter the following commands in the terminal:
-    - `$IPAD1, #PUBLIC_IP#` , change **#PUBLIC_IP** with your IP or Dynamic DNS FQDN
-    - Optionally, you can also set the port with `$PORT1,#PORT#`. By default, it is set to **38955** as Silence Server.
+2. Copy `configuration.template.json` to `configuration.json` and set at least `IMEI_List`, `bridgeMode` and the `MQTT` section (see [Configuration](#configuration)).
+3. Start the server:
 
-Please note that you need to replace `#PUBLIC_IP#` and `#PORT#` with your actual public IP address and desired port number respectively.
+   ```shell
+   docker run -d --name silence-server --restart unless-stopped \
+     -p 38955:38955 \
+     -v "$PWD/configuration.json:/app/configuration.json:ro" \
+     ghcr.io/lorenzo-deluca/silence-private-server:latest
+   ```
 
-## Installation
-Once clone the project, you need to configure and running the server, follow these steps:
+   The image is published for amd64, arm64 and arm/v7 (Raspberry Pi). It runs as an unprivileged user (UID 1000): if you enable `LogToFile` or `SaveToDB` and mount `/app/logs`, make the folder writable by that user.
 
-### Find Your IMEI
-First, you need to determine your IMEI. \
-You can do this by going to the Silence app, selecting "My Vehicles", choosing your scooter, and then going to "**Technical Sheet**". \
-<img src="images/SilenceApp-IMEI.png" alt="IMEI" height="400" />
+4. Forward TCP port 38955 of your router to the host, then [configure the Astra module](#configure-the-astra-module).
 
-If you cannot find your IMEI there is **no problem**, \
-when you install the server and the scooter attempts to connect to the server you will see the IMEI in the server logs.
+To build the image yourself use `docker build -t silence-private-server .`. To run without Docker use Python 3.11 or newer: `pip install -r requirements.txt` and `python silence-server.py`.
 
-### Create Configuration File
-Next, copy the '**configuration.template.json**' file and create a new file named '**configuration.json**'. \
-In this file, specify the following parameters: \
-- `IMEI`: Enter the IMEI of your Astra module, which you determined in the previous step.
-- `ServerPort`: If you modified this in the module configuration, enter the new value. Otherwise, leave it as the default 38955.
-- `bridgeMode`: If set to true, the server will still send data to the Silence server, allowing the Silence app to function normally.
-    If you do not want to send data to Silence (which will cause the app to stop working), set this to FALSE.
-- `MQTT broker`: Configure **port**, **user**, **pass** of your local MQTT Broker.
-- `BMScellVoltage_pooling_interval`: Seconds between extended-CAN poll bursts
-  (cell voltages 1-14 via `$RCAN,185-188` **and** the extended CAN sensors
-  added with the extended-CAN feature — motor RPM/power, bus voltage, BMS
-  current, three NTC temperatures, drive mode, sidestand, range by mode,
-  BMS flags via `$RCAN,181/182/189/280/300/371/381/391`). Only polled while
-  the scooter is on. Defaults to 600 s (historical default, conservative).
-  Lower values (e.g. 20) give near-real-time extended telemetry at the cost
-  of a few hundred milliseconds of serial traffic per poll burst; too low
-  a value may trigger Astra frame bundling — which is handled, but adds
-  parsing overhead. 20 s is a good trade-off if you want live RPM/power.
+## Configure the Astra module
 
-## Running the Server
-Once you have configured your '**configuration.json**'file, you can run the server. Here are the steps:
+You need a serial connection to the module, through the OBD port under the seat.
 
-### Running as Script
-1. **Install Python Libraries**: First, install the necessary Python libraries by running the following command in your terminal:
-    ```shell
-    pip install -r requirements.txt
-    ```
-2. **Run as a Script**: You can run the server as a script. To do this, navigate to the directory containing your server script and run it using Python.
-    ```shell
-    python silence-server.py
-    ```
+<img src="images/Silence_UnderSeat.jpg" alt="OBD port under the seat" height="350" />
 
-### Run as a Docker Container
-Alternatively, you can run the server as a Docker container. To do this, you need to build a Docker image and map the '**configuration.json**' file.\
-Command to build the Docker image:
-  ```shell
-  docker build -t silence-private-server .
-  ```
-And here's the command to run the Docker container, mapping the '**configuration.json**' file:
-  ```shell
-    docker run
-    --name silence-server
-    --detach --restart unless-stopped 
-    --publish **#PORT#**:**#PORT#** 
-    --v **local_configuration.json**:/app/configuration.json:ro 
-    silence-private-server
-  ```
+![OBD pinout](images/SilenceSeatOBD.png)
 
-#### Run as Docker without build
-If you prefer, you can use the image I have already created of this project.
- ```shell
-    docker run
-    --name silence-server
-    --detach --restart unless-stopped
-    --publish **#PORT#**:**#PORT#**
-    --v **local_configuration.json**:/app/configuration.json:ro
-    lorenzodeluca/silence-server:latest    
-  ```
+1. Connect TX, RX and GND to an RS-232 adapter (a null-modem cable and a cheap RS-232 to USB adapter work).
 
-Here's an example of logs of a running server in Docker, with script the output should be more or less the same.
-<img src="images/silence-server-docker.png" alt="IMEI" height="400" />
+   ![RS-232 pinout](images/pinout.png)
 
-## MQTT Integration
-After properly Module and Server configuration you have your own server and you will have your data locally.\
-There you can integrate with any MQTT-compatible system; we will soon publish a sample configuration for Home Assistant.  :)
+2. Open a serial terminal at **115200 baud, 8N1**.
+3. Send `$IPAD1,<your public IP or DNS name>`. To use a port other than 38955, also send `$PORT1,<port>`.
 
-### Status Publishing
-Server publishes the scooter's status to an MQTT topic every time it receives a message from the scooter. The base topic is defined in the configuration file (TopicPrefix), and the status is published to a topic composed as follows: `TopicPrefix/IMEI/status`.
-The topic name definition is defined in file **scooter_status_definition.json**, but you can subscribe on status/# topic and see data.
+The original values are `api.connectivity.silence.eco` and port `38955`: write them back to return to the Silence cloud.
 
-Here's a brief overview of how it works:
-- **MQTT Publishing**: The server is set up to publish to an MQTT topic. MQTT is a lightweight messaging protocol for small sensors and mobile devices, optimized for high-latency or unreliable networks. \
-- **Topic Structure**: The MQTT topic to which the server publishes is composed of the base topic, **TopicPrefix** parameter, the **IMEI** of the scooter, and the word 'status'. \
-So, if your **TopicPrefix** is `MyScooter` and your **IMEI** is `123456789`, \ 
-the server would **publish status** to the MQTT topic `MyScooter/123456789/status`.
+## Configuration
 
-### Sending Commands
-You can send commands to the scooter by publishing to an MQTT topic. The topic is composed of the base topic (TopicPrefix), the IMEI of the scooter, and the word 'command'. \ 
-So, if your **TopicPrefix** is `MyScooter` and your **IMEI** is `123456789`, \ 
-you would **publish commands** to the MQTT topic `MyScooter/123456789/command`.
+`configuration.json` is checked at startup: a missing or mistyped key stops the server with a message that names it.
 
-Here are the possible commands you can send:
+| Key | Default | Description |
+|---|---|---|
+| `IMEI_List` | | IMEIs of your scooters, as strings |
+| `TCPServer.BasePort` | `38955` | TCP port of the first scooter |
+| `TCPServer.bridgeMode` | `true` | Also forward everything to the Silence cloud, so the official app keeps working |
+| `TCPServer.silenceHOST`, `silencePORT` | `api.connectivity.silence.eco`, `38955` | Silence cloud address for bridge mode |
+| `TCPServer.SaveToDB` | `false` | Store every frame in `logs/silenceLOG.db` (SQLite) |
+| `TCPServer.keepAliveInterval` | `15` | Seconds between keep-alives sent to the scooter, `0` to disable |
+| `TCPServer.BMScellVoltage_pooling_interval` | `600` | Seconds between extended CAN reads (cell voltages, RPM, power, drive mode…) while the scooter is on, `0` to disable. 20 gives near real-time data |
+| `Logging.LogToFile` | `false` | Also log to `logs/` |
+| `Logging.LogLevel` | `20` | Python log level: 10 debug, 20 info, 30 warning |
+| `Logging.Timezone` | `Europe/Berlin` | Time zone of the log timestamps |
+| `MQTT.Enabled` | `true` | Publish on MQTT; the other MQTT keys are only needed when this is on |
+| `MQTT.MQTTbroker`, `MQTTport` | | Broker address and port |
+| `MQTT.MQTTuser`, `MQTTpass` | `""` | Broker credentials, empty for none |
+| `MQTT.TLS` | `false` | Connect to the broker over TLS |
+| `MQTT.CACerts` | system CAs | Optional path to the CA bundle for TLS |
+| `MQTT.HomeAssistantDiscovery` | `false` | Announce each scooter to Home Assistant (see below) |
+| `MQTT.DiscoveryPrefix` | `homeassistant` | Home Assistant discovery prefix |
+| `MQTT.TopicPrefix` | `home/silence-server` | Root of all topics |
 
-- **TURN_ON_SCOOTER**: Turns on the scooter.
-- **TURN_OFF_SCOOTER**: Turns off the scooter.
-- **OPEN_SEAT**: Opens the seat of the scooter.
-- **FLASH**: Activates the scooter's flash.
-- **BEEP_FLASH**: Activates the scooter's beep and flash.
-- **STOP_FLASH**: Stops the scooter's flash.
+## MQTT
 
-To send a command, simply publish a message, with an empty payload, to the appropriate MQTT topic. \
-For example, to turn on the scooter, you would publish `TURN_ON_SCOOTER` to topic `MyScooter/123456789/command`.
+All topics start with `<TopicPrefix>/<IMEI>`.
 
-## Home Assistant Integration
+| Topic | Direction | Content |
+|---|---|---|
+| `…/status/<name>` | published, retained | One value per topic, names in `scooter_status_definition.json` (for example `SOCbatteria`, `odo`, `latitude`, `status`) |
+| `…/status/last-update` | published, retained | Time of the last report |
+| `…/availability` | published, retained | `online` while the server is connected to the broker, `offline` otherwise (last will) |
+| `…/command/<CMD>` | subscribed | Send a command, any payload |
+| `…/command/<CMD>/result` | published | Result of the command |
 
-> **❗ NEWS 29 October 2025 ❗**
-> 
-> If you want a **very well done** all in one integration you can refer to [this breautiful project](https://github.com/noiwid/silence-scooter-homeassistant)
->
- 
-Once you have everything set up and see the data on MQTT the integration with **Home Assistant** is quite simple if you are familiar with Home Assistant. \
-In the file `**packages/scooter_package.yaml**` I leave you an example of configuration for data integration. \
-You will obviously have to modify **YOUR_SCOOTER_IMEI** with your **IMEI** obtained in the previous steps.
+Commands are queued and sent when the scooter is connected. Retained messages on the command topics are ignored, so a command never runs twice.
 
-Once this is done, if everything works, you should display the data on Home Assistant as in my case. \
-![HA_DeviceDatas](images/HA_DeviceDatas.jpg)
+| Command | Effect |
+|---|---|
+| `TURN_ON_SCOOTER` | Turn on |
+| `TURN_OFF_SCOOTER` | Turn off |
+| `OPEN_SEAT` | Open the seat |
+| `FLASH` | Flash the lights |
+| `BEEP_FLASH` | Horn and lights |
+| `STOP_FLASH` | Stop flashing |
+| `POLL` | Ask for a report now |
+| `SYNC` | Ask for a full status snapshot now |
+| `RAW_COMMAND` | Send any Astra command; payload `{"command": "$POLL\r\n", "timeout": 10, "maxretry": 1}` |
 
-### Lovelace
-You can create various tabs like these. \
-![HA_Lovelace1](images/HA_Lovelace1.png)
-![HA_Lovelace2](images/HA_Lovelace2.png)
+Example: `mosquitto_pub -t home/silence-server/<IMEI>/command/OPEN_SEAT -m PRESS`.
 
-Here is the YAML code, you need some HACS Frontend integration installed
-- [x] `vertical-stack-in-card`
-- [x] `custom:mini-graph-card`
+## Home Assistant
+
+There are three ways to get the scooter in Home Assistant, pick one:
+
+- **MQTT discovery**: set `"HomeAssistantDiscovery": true` and the scooter appears as a device with its sensors and buttons (Home Assistant 2024.11 or newer).
+- **The [Silence Scooter integration](https://github.com/noiwid/silence-scooter-homeassistant)** by [@noiwid](https://github.com/noiwid): a complete integration built on this server's topics.
+- **The YAML package** in [`packages/scooter_package.yaml`](packages/scooter_package.yaml): replace `YOUR_SCOOTER_IMEI` with your IMEI.
+
+![Home Assistant device](images/HA_DeviceDatas.jpg)
+
+<details>
+<summary>Example dashboard (needs <code>vertical-stack-in-card</code>, <code>mini-graph-card</code> and <code>bar-card</code> from HACS)</summary>
+
+![Dashboard 1](images/HA_Lovelace1.png)
+![Dashboard 2](images/HA_Lovelace2.png)
 
 ```YAML
 type: custom:vertical-stack-in-card
@@ -325,27 +287,28 @@ cards:
           - entity: sensor.silence_voltbatteria
             name: Battery
 ```
+</details>
+
+## Security
+
+- The IMEI is the only thing that identifies the scooter, and the Astra link is not encrypted: anyone who knows the IMEI and reaches the port can pretend to be your scooter. Forward only the ports you use.
+- Anyone who can publish on `<TopicPrefix>/<IMEI>/command/#` can turn the scooter on and open the seat. Protect your broker with credentials and ACLs, and use `TLS` if it is not on your local network.
+- `configuration.json` and `logs/` hold your IMEI, VIN and GPS positions: never share them in issues.
+
+Report vulnerabilities privately, see [SECURITY.md](SECURITY.md).
 
 ## FAQ
-1. **What cable are you using? Any reference would be appreciated!** \
-Is a **null-modem RS232** cable, with a cheap **RS232-USB** adapter you just need to connect TX/RX and GND and open a serial terminal on your PC.
 
-2. **Do you have any information on how to obtain the IMEI of the SEAT-MO? The app doesn't seem to provide it.** \
-If you don't find IMEI no worry, at the first connection from Scooter to Server you see IMEI on server logs.
-Anyway on the serial terminal you see IMEI too.
+**Which cable do I need?** A null-modem RS-232 cable with an RS-232 to USB adapter: connect TX, RX and GND and open a serial terminal.
 
-3. **Is there a way to back up the previous parameters (IP/Port) before reprogramming the Astra module's IP?** \
-Original parameters (for my Silence, but some users confirm also for Seat) are \
-`SERVER` ***api.connectivity.silence.eco***
-`PORT` ***38955***
+**The app does not show the IMEI of my Seat Mò.** Start the server: the IMEI appears in the log at the first connection. The serial terminal shows it too.
 
-## Support
-If you encounter any issues or have questions regarding the integration, please open an issue on this GitHub repository, and I will be happy to assist you. \
-You can write to me at [me@lorenzodeluca.dev](mailto:me@lorenzodeluca.dev?subject=[GitHub]silence-private-server)
+**Can I go back to the Silence cloud?** Yes, set `$IPAD1,api.connectivity.silence.eco` and `$PORT1,38955` again. With `bridgeMode` on you never lose the official app in the first place.
 
 ## Contributing
-Contributions to the project are welcome! Please fork the repository, make your changes, and submit a pull request. \
-Any help is welcome, if you have new implementations feel free to make pull requests :blush:
-   
+
+Bug reports, captures of new firmware and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and the [protocol notes](docs/protocol.md). For questions open an issue or write to [me@lorenzodeluca.dev](mailto:me@lorenzodeluca.dev?subject=[GitHub]silence-private-server).
+
 ## License
-GNU AGPLv3 © [Lorenzo De Luca][https://lorenzodeluca.dev]
+
+[GNU AGPLv3](LICENSE) © [Lorenzo De Luca](https://lorenzodeluca.dev)
