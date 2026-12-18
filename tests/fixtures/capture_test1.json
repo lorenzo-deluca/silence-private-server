@@ -1,0 +1,1072 @@
+{
+ "source": "capture_test1.txt",
+ "firmware": "7.0.61.35",
+ "packets": [
+  {
+   "hex": "5a00b60260000100000027536b7e680000000400383d50536b7e6702b5ba93008c3fd70000430d000000000000bd2a1513020c0000000004d2000001720186002b00000000001daf4a00024d85001d914e1d00000030d3000000080061000100000027536b7e820000000400283d50536b7e8102b5ba93008c3fd70000430c000000000000bf2a1513020c0000000004d2000001720186002b00000000001daf4a00024d85001d914e1d00000030d300000008009b2c",
+   "expected": [
+    null,
+    {
+     "batterySOC": 43.0,
+     "batteryTempMax": 21.0,
+     "batteryTempMin": 19.0,
+     "batteryVoltage": 52.4,
+     "ambientTemp": 29.0,
+     "odo": 12499.0,
+     "supplyVoltage": 12.26,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a01780362000500000027536b7f840000004100193d50536b7f8302b5ba93008c3fd70000430c000001000100bf2a1513020cffff000004d2000001720186002b00000000001daf4a00024d85001d914e1d02000030d300000008005543595330303030303030303030303030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000063000100000027536b7f861000000000193d50536b7f8502b5ba93008c3fd70000430c000000000100be2a1513020cfffc000004d2000000000000002b00000000001daf4a00024d85001d914e2002000030d3000000080064000100000027536b7f940000000400093d50536b7f9302b5ba93008c3fd70000430c000000000000bf2a1513020cfffc000004d2000001680168002b00000000001daf4a00024d85001d914f2002000030d30000000800feb7",
+   "expected": [
+    null,
+    null,
+    {
+     "batterySOC": 42.0,
+     "batteryTempMax": 21.0,
+     "batteryTempMin": 19.0,
+     "batteryVoltage": 52.4,
+     "ambientTemp": 32.0,
+     "odo": 12499.0,
+     "supplyVoltage": 12.26,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e0166000100000027536b7fb20000000100093d50536b7fb102b5ba93008c3fd70000430c000000000000bf2a1513020cfffc000004d2000001680172002b00000000001daf4a00024d85001d914f2002000030d300000008006dda",
+   "expected": [
+    {
+     "batterySOC": 42.0,
+     "batteryTempMax": 21.0,
+     "batteryTempMin": 19.0,
+     "batteryVoltage": 52.4,
+     "ambientTemp": 32.0,
+     "odo": 12499.0,
+     "supplyVoltage": 12.27,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e0167000100000027536b7fc10000000100093d50536b7fc002b5ba93008c3fd70000430c000000000000bf2a1513020cfffc000004d200000168017c002b00000000001daf4a00024d85001d91502002000030d30000000800acb1",
+   "expected": [
+    {
+     "batterySOC": 42.0,
+     "batteryTempMax": 21.0,
+     "batteryTempMin": 19.0,
+     "batteryVoltage": 52.4,
+     "ambientTemp": 32.0,
+     "odo": 12499.0,
+     "supplyVoltage": 12.26,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a00cd0168000500000827536b7fce1000008000083d50536b7fcd02b5ba93008c3fd70000430c000000000000bf00133a00a12a1513020cfffe000004d200000168017c002b00000000001daf4a00024d85001d91502000000030d30000000800554359533030303030303030303030303000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009446",
+   "expected": [
+    {
+     "batterySOC": 42.0,
+     "batteryTempMax": 21.0,
+     "batteryTempMin": 19.0,
+     "batteryVoltage": 52.4,
+     "ambientTemp": 32.0,
+     "odo": 12499.0,
+     "supplyVoltage": 12.26,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a01200269000500000027536b7fd50000004000193d50536b7fd402b5ba93008c3fd70000430c000001000100bf2a1513020cffff000004d200000168017c002b00000000001daf4a00024d85001d91502002000030d30000000800554359533030303030303030303030303000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006a000100000027536b7fd51000000000093d50536b7fd402b5ba93008c3fd70000430c000000000100bf2a1513020cfffc000004d2000000000000002b00000000001daf4a00024d85001d91502002000030d30000000800ac6b",
+   "expected": [
+    null,
+    {
+     "batterySOC": 42.0,
+     "batteryTempMax": 21.0,
+     "batteryTempMin": 19.0,
+     "batteryVoltage": 52.4,
+     "ambientTemp": 32.0,
+     "odo": 12499.0,
+     "supplyVoltage": 12.26,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a0063016c000100000827536b7fe81000008000083d50536b7fe702b5ba93008c3fd70000430c000000000000be00133a00a12a1513020cffff000004d200000168017c002b00000000001daf4a00024d85001d91502000000030d30000000800c134",
+   "expected": [
+    {
+     "batterySOC": 42.0,
+     "batteryTempMax": 21.0,
+     "batteryTempMin": 19.0,
+     "batteryVoltage": 52.4,
+     "ambientTemp": 32.0,
+     "odo": 12499.0,
+     "supplyVoltage": 12.26,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e017d000100000027536b805f0000000100093d50536b805e02b5ba93008c3fd71516120c000400000000df2a15130202fedf000004d20000017201903139ffffffff001daf4a00024d89001d91a51f04000030d300000011130e09",
+   "expected": [
+    {
+     "batterySOC": 42.0,
+     "batteryTempMax": 21.0,
+     "batteryTempMin": 19.0,
+     "batteryVoltage": 51.8,
+     "ambientTemp": 31.0,
+     "odo": 12499.0,
+     "supplyVoltage": 12.25,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e017e000100000027536b80660000010000093d50536b806502b5ba93008c3fd71115220c000500000000df2a1513020afffd000004d20000017201902639ffffffff001daf4a00024d89001d91ac1e04000030d30000001112974f",
+   "expected": [
+    {
+     "batterySOC": 42.0,
+     "batteryTempMax": 21.0,
+     "batteryTempMin": 19.0,
+     "batteryVoltage": 52.1,
+     "ambientTemp": 30.0,
+     "odo": 12499.0,
+     "supplyVoltage": 12.26,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e017f000100000027536b80730000010000093d50536b807202b5ba93008c3fd71010120c000600000000de2a15130208fffe000004d20000017201902739ffffffff001daf4a00024d8b001d91c61e04000030d400000011132257",
+   "expected": [
+    {
+     "batterySOC": 42.0,
+     "batteryTempMax": 21.0,
+     "batteryTempMin": 19.0,
+     "batteryVoltage": 52.0,
+     "ambientTemp": 30.0,
+     "odo": 12500.0,
+     "supplyVoltage": 12.26,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e0180000100000027536b80820000000100093d50536b808102b5ba93008c3fd71314120c0007000000006d2a15130207017e000004d20000017c01902a39ffffffff001daf4a00024d8c001d91e21e04000030d400000011123043",
+   "expected": [
+    {
+     "batterySOC": 42.0,
+     "batteryTempMax": 21.0,
+     "batteryTempMin": 19.0,
+     "batteryVoltage": 51.9,
+     "ambientTemp": 30.0,
+     "odo": 12500.0,
+     "supplyVoltage": 12.26,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e0181000100000027536b80880000010000093d50536b808702b5ba93008c3fd708102d0c0008000000006e2a15130206fe63000004d20000017c01901839ffffffff001daf4a00024d90001d91e31d04000030d4000000111314b2",
+   "expected": [
+    {
+     "batterySOC": 42.0,
+     "batteryTempMax": 21.0,
+     "batteryTempMin": 19.0,
+     "batteryVoltage": 51.5,
+     "ambientTemp": 29.0,
+     "odo": 12500.0,
+     "supplyVoltage": 12.26,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e0182000100000027536b80890000010000093d50536b808802b5ba93008c3fd70b0b3f0c0008000000006e2a151301fffd6c000004d20000017c01901c39ffffffff001daf4a00024d90001d91e31d04000030d40000001113151f",
+   "expected": [
+    {
+     "batterySOC": 41.0,
+     "batteryTempMax": 21.0,
+     "batteryTempMin": 19.0,
+     "batteryVoltage": 50.8,
+     "ambientTemp": 29.0,
+     "odo": 12500.0,
+     "supplyVoltage": 12.25,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e0183000100000027536b80980000000100093d50536b809702b5ba93008c3fd70f144c0d0009000000006f2915130208fffc000004d20000017c0190242affffffff001daf4a00024d92001d91f81d04000030d4000000310ae6aa",
+   "expected": [
+    {
+     "batterySOC": 41.0,
+     "batteryTempMax": 21.0,
+     "batteryTempMin": 19.0,
+     "batteryVoltage": 52.0,
+     "ambientTemp": 29.0,
+     "odo": 12500.0,
+     "supplyVoltage": 12.25,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a00b60285000100000027536b80a11000000000193d50536b80a002b5ba93008c3fd701004b0d000a000000006f2915140208fff8000004d20000017c0190002affffffff001daf4a00024d92001d91fa1d03000030d4000000310a86000100000027536b80ac1000000000193d50536b80ab02b5ba93008c3fd700004b0d000a000000006e2916140209ffd0000004d200000186019a012affffffff001daf4a00024d92001d91fa1d04000030d4000000310b88e8",
+   "expected": [
+    null,
+    null
+   ]
+  },
+  {
+   "hex": "5a005e0187000100000027536b80af0010000000093d50536b80ae02b5ba93008c3fd70b0b4e0d000a000000006d2916140201fef0000004d200000186019a1b2affffffff001daf4a00024d92001d91ff1d04000030d4000000310b8f0c",
+   "expected": [
+    {
+     "batterySOC": 41.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.9,
+     "ambientTemp": 29.0,
+     "odo": 12500.0,
+     "supplyVoltage": 12.25,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e0188000100000027536b80be0000000100093d50536b80bd02b5ba93008c3fd713154d0d000b000000006e2916140201fe59000004d200000186019a2e2affffffff001daf4a00024d92001d921a1d04000030d4000000310b2052",
+   "expected": [
+    {
+     "batterySOC": 41.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.3,
+     "ambientTemp": 29.0,
+     "odo": 12500.0,
+     "supplyVoltage": 12.25,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e0189000100000027536b80c20010000000093d50536b80c102b5ba93008c3fd714144b0d000c000000008f2916140207fffb000004d200000186019a2d2affffffff001daf4a00024d92001d92211d04000030d4000000310af31d",
+   "expected": [
+    {
+     "batterySOC": 41.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.9,
+     "ambientTemp": 28.0,
+     "odo": 12500.0,
+     "supplyVoltage": 12.25,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e018a000100000027536b80d10000000100093d50536b80d002b5ba93008c3fd713134e0d000d000000008e29161401fefd69000004d200000186019a2d2affffffff001daf4a00024d92001d922e1c04000030d4000000310b3e5c",
+   "expected": [
+    {
+     "batterySOC": 41.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 50.9,
+     "ambientTemp": 28.0,
+     "odo": 12500.0,
+     "supplyVoltage": 12.26,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e018b000100000027536b80e00000000100093d50536b80de02b5ba93008c3fd70316550c000f000000008e2916140207ff5d000004d200000186019a092affffffff001daf4a00024d92001d92381c04000030d5000002310b40a2",
+   "expected": [
+    {
+     "batterySOC": 41.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.5,
+     "ambientTemp": 28.0,
+     "odo": 12501.0,
+     "supplyVoltage": 12.26,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e018c000100000027536b80e20000010000093d50536b80e102b5ba93008c3fd70707630c000f000000008f2916140201fe04000004d200000186019a172affffffff001daf4a00024d92001d92391c04000030d5000000310b063e",
+   "expected": [
+    {
+     "batterySOC": 41.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.7,
+     "ambientTemp": 28.0,
+     "odo": 12501.0,
+     "supplyVoltage": 12.26,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e018d000100000027536b80e80000010000093d50536b80e702b5ba93008c3fd70c0e730c000f000000008f2916140207fffb000004d200000190019a1c2affffffff001daf4a00024d92001d92441c04000030d5000000310a0dab",
+   "expected": [
+    {
+     "batterySOC": 41.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.9,
+     "ambientTemp": 28.0,
+     "odo": 12501.0,
+     "supplyVoltage": 12.25,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a00b60294000100000027536b810a1000000000193d50536b810902b5ba93008c3fd70000730c0012000000008f2916140207fffa000004d20000019001a4002affffffff001daf4a00024d92001d926f1c03000030d5000000010a95000100000027536b810b1000000000093d50536b810902b5ba93008c3fd70000730c0012000000008f2916140207fffa000004d20000019001a4002affffffff001daf4a00024d92001d926f1c03000030d5000000010ab6c9",
+   "expected": [
+    null,
+    {
+     "batterySOC": 41.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.9,
+     "ambientTemp": 28.0,
+     "odo": 12501.0,
+     "supplyVoltage": 12.25,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e0196000100000027536b81131000000000093d50536b811202b5ba93008c3fd70000730c0012000000008f2916140207fff8000004d20000019001a40021ffffffff001daf4a00024d92001d92701c04000030d5000000210300a1",
+   "expected": [
+    {
+     "batterySOC": 41.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.9,
+     "ambientTemp": 28.0,
+     "odo": 12501.0,
+     "supplyVoltage": 12.24,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e0197000100000027536b81220000000100093d50536b812102b5ba93008c3fd71b1c730c0014000000008f2816140204fe36000004d20000019001a43f20ffffffff001daf4a00024d92001d929e1c04000030d50000002103d477",
+   "expected": [
+    {
+     "batterySOC": 40.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.2,
+     "ambientTemp": 28.0,
+     "odo": 12501.0,
+     "supplyVoltage": 12.26,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e0198000100000027536b81310000000100093d50536b813002b5ba93008c3fd71e1f700c0016000000008f28161402030002000004d20000019001a44420ffffffff001daf4a00024d92001d92cc1b04000030d600000021022d47",
+   "expected": [
+    {
+     "batterySOC": 40.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.5,
+     "ambientTemp": 27.0,
+     "odo": 12502.0,
+     "supplyVoltage": 12.25,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e0199000100000027536b81400000000100093d50536b813f02b5ba93008c3fd7081d6f0c001800000000bf28161401fcfcd8000004d20000019001a41920ffffffff001daf4a00024d97001d92d01b04000030d6000000210326cc",
+   "expected": [
+    {
+     "batterySOC": 40.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 50.5,
+     "ambientTemp": 27.0,
+     "odo": 12502.0,
+     "supplyVoltage": 12.25,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e019b000100000027536b814d0000010000093d50536b814c02b5ba93008c3fd71617640c001900000000bf28161401fefe06000004d20000019a01a43520ffffffff001daf4a00024d99001d92ef1b04000030d60000002103f5f3",
+   "expected": [
+    {
+     "batterySOC": 40.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 50.9,
+     "ambientTemp": 27.0,
+     "odo": 12502.0,
+     "supplyVoltage": 12.24,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a00b6029c000100000027536b81530000010000193d50536b815202b5ba93008c3fd71818740c001a00000000bf28161401f8fcfc000004d20000019a01a43a20ffffffff001daf4a00024d99001d92fd1b04000030d600000021039d000100000027536b815e0000010000093d50536b815d02b5ba93008c3fd70d1b870c001b00000000bf28161402050040000004d20000019a01a41e20ffffffff001daf4a00024d9d001d93161b04000030d600000021023d15",
+   "expected": [
+    null,
+    {
+     "batterySOC": 40.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.9,
+     "ambientTemp": 27.0,
+     "odo": 12502.0,
+     "supplyVoltage": 12.25,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e019f000100000027536b81680000010000093d50536b816702b5ba93008c3fd70c0d820c001c00000000bf2816140205fff9000004d20000019a01a41f20ffffffff001daf4a00024da7001d93171b04000030d600000221036e4a",
+   "expected": [
+    {
+     "batterySOC": 40.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.7,
+     "ambientTemp": 27.0,
+     "odo": 12502.0,
+     "supplyVoltage": 12.25,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01a0000100000027536b816a0000010000093d50536b816902b5ba93008c3fd70f0f700c001c00000000bf28161401f9fdf4000004d20000019a01a42820ffffffff001daf4a00024da7001d931c1b04000030d60000002103cb24",
+   "expected": [
+    {
+     "batterySOC": 40.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 50.8,
+     "ambientTemp": 27.0,
+     "odo": 12502.0,
+     "supplyVoltage": 12.25,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01a2000100000027536b81880000000100093d50536b818702b5ba93008c3fd7121c830b002000000000df271614020a0185000004d2000001a401ae281fffffffff001daf4a00024daa001d935b1b04000030d700000021027bd4",
+   "expected": [
+    {
+     "batterySOC": 39.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 52.2,
+     "ambientTemp": 27.0,
+     "odo": 12503.0,
+     "supplyVoltage": 12.26,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01a3000100000027536b818c0000010000093d50536b818b02b5ba93008c3fd70d10950b002100000000df2716140202fee6000004d2000001a401ae211fffffffff001daf4a00024dae001d935c1b04000030d7000001210372b4",
+   "expected": [
+    {
+     "batterySOC": 39.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.3,
+     "ambientTemp": 27.0,
+     "odo": 12503.0,
+     "supplyVoltage": 12.25,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01a4000100000027536b81900000010000093d50536b818f02b5ba93008c3fd70a0e850b002100000000df2716140205fff4000004d2000001a401ae1a1fffffffff001daf4a00024dae001d935c1b04000030d7000000210364f6",
+   "expected": [
+    {
+     "batterySOC": 39.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.6,
+     "ambientTemp": 27.0,
+     "odo": 12503.0,
+     "supplyVoltage": 12.25,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a00b602a5000100000027536b81920000010000193d50536b819102b5ba93008c3fd709096a0b002100000000df2716140203ff6a000004d2000001a401ae181fffffffff001daf4a00024daf001d935d1b04000030d70000022103a6000100000027536b81940000010000093d50536b819302b5ba93008c3fd70c0c520b002100000000df27161401fffe95000004d2000001a401ae1e1fffffffff001daf4a00024daf001d935d1b04000030d70000022103a2a8",
+   "expected": [
+    null,
+    {
+     "batterySOC": 39.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.3,
+     "ambientTemp": 27.0,
+     "odo": 12503.0,
+     "supplyVoltage": 12.25,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01a7000100000027536b819b0000010000093d50536b819a02b5ba93008c3fd71010640b002200000000df2716140202fffc000004d2000001a401ae251fffffffff001daf4a00024daf001d93691b04000030d700000021023867",
+   "expected": [
+    {
+     "batterySOC": 39.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.6,
+     "ambientTemp": 27.0,
+     "odo": 12503.0,
+     "supplyVoltage": 12.25,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a00b602a8000100000027536b819e0000010000193d50536b819d02b5ba93008c3fd70d0f780b002200000000df2716140204ffcc000004d2000001a401ae211fffffffff001daf4a00024daf001d93691b04000030d70000002103a9000100000027536b81a10000010000093d50536b81a002b5ba93008c3fd71313870b002200000000df27161401f9fd02000004d2000001a401ae2e1fffffffff001daf4a00024daf001d93701b04000030d70000002103727b",
+   "expected": [
+    null,
+    {
+     "batterySOC": 39.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.0,
+     "ambientTemp": 27.0,
+     "odo": 12503.0,
+     "supplyVoltage": 12.24,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01aa000100000027536b81b00000000100093d50536b81af02b5ba93008c3fd70f17780b002400000000df2716140204fffc000004d2000001a401ae251fffffffff001daf4a00024db2001d93881b04000030d70000002103603b",
+   "expected": [
+    {
+     "batterySOC": 39.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.6,
+     "ambientTemp": 27.0,
+     "odo": 12503.0,
+     "supplyVoltage": 12.25,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01ac000100000027536b81c60000000100093d50536b81c502b5ba93008c3fd71616650b002600000000ef27161401fbfffc000004d2000001ae01ae341fffffffff001daf4a00024db2001d93a21b04000030d70000002102317e",
+   "expected": [
+    {
+     "batterySOC": 39.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 50.7,
+     "ambientTemp": 27.0,
+     "odo": 12503.0,
+     "supplyVoltage": 12.25,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01ad000100000027536b81d50000000100093d50536b81d402b5ba93008c3fd71616640b002800000000ef27161401fcfffb000004d2000001ae01ae341fffffffff001daf4a00024db7001d93bd1a04000030d8000000210291f5",
+   "expected": [
+    {
+     "batterySOC": 39.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.4,
+     "ambientTemp": 26.0,
+     "odo": 12504.0,
+     "supplyVoltage": 12.26,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01ae000100000027536b81e10000010000093d50536b81e002b5ba93008c3fd70a16750b002900000000ef2716140204ff93000004d2000001ae01ae1b1fffffffff001daf4a00024db8001d93cd1a04000030d80000002103892a",
+   "expected": [
+    {
+     "batterySOC": 39.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.6,
+     "ambientTemp": 26.0,
+     "odo": 12504.0,
+     "supplyVoltage": 12.24,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01af000100000027536b81e30000010000093d50536b81e202b5ba93008c3fd70d0d8a0b002900000000ef27161401fbfd71000004d2000001ae01ae221fffffffff001daf4a00024dbc001d93ce1a04000030d8000000210331a1",
+   "expected": [
+    {
+     "batterySOC": 39.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 50.4,
+     "ambientTemp": 26.0,
+     "odo": 12504.0,
+     "supplyVoltage": 12.24,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01b0000100000027536b81f20000000100093d50536b81f102b5ba93008c3fd70e148c0b002b00000000bf261614020300a0000004d2000001ae01ae211fffffffff001daf4a00024dbd001d93e31a04000030d80000022102ec85",
+   "expected": [
+    {
+     "batterySOC": 38.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.6,
+     "ambientTemp": 26.0,
+     "odo": 12504.0,
+     "supplyVoltage": 12.25,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01b1000100000027536b81f50000010000093d50536b81f402b5ba93008c3fd7050ba90b002b00000000bf2616140204fffb000004d2000001b801ae111fffffffff001daf4a00024dbd001d93e31a04000030d8000000210202bb",
+   "expected": [
+    {
+     "batterySOC": 38.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.6,
+     "ambientTemp": 26.0,
+     "odo": 12504.0,
+     "supplyVoltage": 12.25,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01b2000100000027536b82000000010000093d50536b81ff02b5ba93008c3fd705051b0a002b00000000be2616140206009c000004d2000001b801ae131fffffffff001daf4a00024dc1001d93e51a04000030d80000002102be92",
+   "expected": [
+    {
+     "batterySOC": 38.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.8,
+     "ambientTemp": 26.0,
+     "odo": 12504.0,
+     "supplyVoltage": 12.26,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a00b602b5000100000027536b82121000000000193d50536b821002b5ba93008c3fd7060b1409002c00000000b82616140205fff9000004d2000001c201ae001fffffffff001daf4a00024dc3001d93e61a03000030d80000002102b6000100000027536b82121000000000093d50536b821102b5ba93008c3fd705051409002c00000000bb2616140205fff8000004d2000001c201ae001fffffffff001daf4a00024dc3001d93e61a02000030d80000002800ecfe",
+   "expected": [
+    null,
+    {
+     "batterySOC": 38.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.7,
+     "ambientTemp": 26.0,
+     "odo": 12504.0,
+     "supplyVoltage": 12.24,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01b8000100000027536b823000000001000d3d50536b821302b5ba93008c3fd702001409002c00000000682616140205fffa000004d2000001c201b8001fffffffff001daf4a00024dc3001d93e71a02000030d800000028007c54",
+   "expected": [
+    {
+     "batterySOC": 38.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.7,
+     "ambientTemp": 26.0,
+     "odo": 12504.0,
+     "supplyVoltage": 12.26,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01b9000100000027536b823f00000001000d3d50536b821302b5ba93008c3fd702001409002c00000000682616140206fffa000004d2000001c201b8001fffffffff001daf4a00024dc3001d93e71b02000030d800000028003cd8",
+   "expected": [
+    {
+     "batterySOC": 38.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.8,
+     "ambientTemp": 27.0,
+     "odo": 12504.0,
+     "supplyVoltage": 12.26,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01ba000100000027536b824e00000001000d3d50536b821302b5ba93008c3fd702001409002c00000000682616140206fffa000004d2000001c201b8001fffffffff001daf4a00024dc3001d93e81b02000030d800000028009426",
+   "expected": [
+    {
+     "batterySOC": 38.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.8,
+     "ambientTemp": 27.0,
+     "odo": 12504.0,
+     "supplyVoltage": 12.26,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01bb000100000027536b825d00000001000d3d50536b821302b5ba93008c3fd702001409002c00000000682616140206fffa000004d2000001c201b8001fffffffff001daf4a00024dc3001d93e81b02000030d8000000280021b2",
+   "expected": [
+    {
+     "batterySOC": 38.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.8,
+     "ambientTemp": 27.0,
+     "odo": 12504.0,
+     "supplyVoltage": 12.25,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01bc000100000027536b826c00000001000d3d50536b821302b5ba93008c3fd702001409002c00000000582616140206fff9000004d2000001c201ae001fffffffff001daf4a00024dc3001d93e91b02000030d80000002800ae4a",
+   "expected": [
+    {
+     "batterySOC": 38.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.8,
+     "ambientTemp": 27.0,
+     "odo": 12504.0,
+     "supplyVoltage": 12.26,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a006301bd000100000827536b827910000080000c3d50536b821302b5ba93008c3fd7021f1409002c000000005800133f00a226161402060000000004d2000001c201b8001f00000000001daf4a00024dc3001d93e91b00000030d80000000800740a",
+   "expected": [
+    {
+     "batterySOC": 38.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.8,
+     "ambientTemp": 27.0,
+     "odo": 12504.0,
+     "supplyVoltage": 12.26,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01be000100000027536b828200000040000d3d50536b821302b5ba93008c3fd702001409000001000100582616140206ffff000004d2000001c201b8002700000000001daf4a00024dc3001d93e91b02000030d80000000800ce12",
+   "expected": [
+    {
+     "batterySOC": 38.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.8,
+     "ambientTemp": 27.0,
+     "odo": 12504.0,
+     "supplyVoltage": 12.25,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a00c801bf000500000027536b828410000000000d3d50536b821302b5ba93008c3fd702001409000000000100582616140206fffc000004d20000000000000027ffffffff001daf4a00024dc3001d93e91b02000030d800000008005543595330303030303030303030303030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000083c7",
+   "expected": [
+    {
+     "batterySOC": 38.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.8,
+     "ambientTemp": 27.0,
+     "odo": 12504.0,
+     "supplyVoltage": 12.24,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01c0000100000027536b829300000001000d3d50536b821302b5ba93008c3fd702001409000000000000582616140206fffc000004d2000001c201ae0027ffffffff001daf4a00024dc3001d93ea1b02000030d80000000800d265",
+   "expected": [
+    {
+     "batterySOC": 38.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.8,
+     "ambientTemp": 27.0,
+     "odo": 12504.0,
+     "supplyVoltage": 12.26,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01c1000100000027536b82a200000001000d3d50536b821302b5ba93008c3fd702001409000000000000582616140206fffc000004d2000001c201ae0027ffffffff001daf4a00024dc3001d93ea1b02000030d80000000800d6da",
+   "expected": [
+    {
+     "batterySOC": 38.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.8,
+     "ambientTemp": 27.0,
+     "odo": 12504.0,
+     "supplyVoltage": 12.26,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01c2000100000027536b82b100000001000d3d50536b821302b5ba93008c3fd702001409000000000000582616140207fffc000004d2000001b801ae0027ffffffff001daf4a00024dc3001d93ea1b02000030d80000000800818c",
+   "expected": [
+    {
+     "batterySOC": 38.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.9,
+     "ambientTemp": 27.0,
+     "odo": 12504.0,
+     "supplyVoltage": 12.25,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01c3000100000027536b82c000000001000d3d50536b821302b5ba93008c3fd702001409000000000000582616140207fffa000004d2000001b801ae0027ffffffff001daf4a00024dc3001d93eb1b02000030d800000038007162",
+   "expected": [
+    {
+     "batterySOC": 38.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.9,
+     "ambientTemp": 27.0,
+     "odo": 12504.0,
+     "supplyVoltage": 12.26,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a00cd01c4000500000827536b82cb10000080000c3d50536b821302b5ba93008c3fd7020014090000000000005800133f00a22616140207ffff000004d2000001b801ae002700000000001daf4a00024dc3001d93eb1b00000030d80000000800554359533030303030303030303030303000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004087",
+   "expected": [
+    {
+     "batterySOC": 38.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.9,
+     "ambientTemp": 27.0,
+     "odo": 12504.0,
+     "supplyVoltage": 12.25,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01c5000100000027536b82d100000040000d3d50536b821302b5ba93008c3fd702001409000001000100582616140207fffe000004d2000001b801ae002700000000001daf4a00024dc3001d93eb1b02000030d80000000800b8bb",
+   "expected": [
+    {
+     "batterySOC": 38.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.9,
+     "ambientTemp": 27.0,
+     "odo": 12504.0,
+     "supplyVoltage": 12.24,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01c7000100000027536b82e100000001000d3d50536b821302b5ba93008c3fd702001409000000000000582616140207fffc000004d2000001b801ae0027ffffffff001daf4a00024dc3001d93ec1b02000030d800000008003dca",
+   "expected": [
+    {
+     "batterySOC": 38.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.9,
+     "ambientTemp": 27.0,
+     "odo": 12504.0,
+     "supplyVoltage": 12.25,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01c8000100000027536b82f000000001000d3d50536b821302b5ba93008c3fd702001409000000000000582616140207fffc000004d2000001b801ae0027ffffffff001daf4a00024dc3001d93ec1b02000030d800000008002143",
+   "expected": [
+    {
+     "batterySOC": 38.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.9,
+     "ambientTemp": 27.0,
+     "odo": 12504.0,
+     "supplyVoltage": 12.26,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01c9000100000027536b82ff00000001000d3d50536b821302b5ba93008c3fd702001409000000000000582616140207fffc000004d2000001b801ae0027ffffffff001daf4a00024dc3001d93ec1b02000030d800000008009acc",
+   "expected": [
+    {
+     "batterySOC": 38.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.9,
+     "ambientTemp": 27.0,
+     "odo": 12504.0,
+     "supplyVoltage": 12.26,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01ca000100000027536b830e00000001000d3d50536b821302b5ba93008c3fd702001409000000000000582616140207fffc000004d2000001b801ae0027ffffffff001daf4a00024dc3001d93ec1b02000030d80000000800c677",
+   "expected": [
+    {
+     "batterySOC": 38.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.9,
+     "ambientTemp": 27.0,
+     "odo": 12504.0,
+     "supplyVoltage": 12.26,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01cb000100000027536b831d00000001000d3d50536b821302b5ba93008c3fd702001409000000000000582616140207fffc000004d2000001b801ae0027ffffffff001daf4a00024dc3001d93ed1b02000030d80000000800b01e",
+   "expected": [
+    {
+     "batterySOC": 38.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.9,
+     "ambientTemp": 27.0,
+     "odo": 12504.0,
+     "supplyVoltage": 12.25,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01cc000100000027536b832c00000001000d3d50536b821302b5ba93008c3fd702001409000000000000582616140207fffc000004d2000001b801ae0027ffffffff001daf4a00024dc3001d93ed1b02000030d800000008005cad",
+   "expected": [
+    {
+     "batterySOC": 38.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.9,
+     "ambientTemp": 27.0,
+     "odo": 12504.0,
+     "supplyVoltage": 12.25,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01cf000100000027536b835900000001000d3d50536b821302b5ba93008c3fd702001409000000000000682616140207fffd000004d2000001b801ae0027ffffffff001daf4a00024dc3001d93ee1c02000030d800000008005faa",
+   "expected": [
+    {
+     "batterySOC": 38.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.9,
+     "ambientTemp": 28.0,
+     "odo": 12504.0,
+     "supplyVoltage": 12.26,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01d0000100000027536b836800000001000d3d50536b821302b5ba93008c3fd702001409000000000000682616140207fffc000004d2000001b801ae0027ffffffff001daf4a00024dc3001d93ee1c02000030d800000008001581",
+   "expected": [
+    {
+     "batterySOC": 38.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.9,
+     "ambientTemp": 28.0,
+     "odo": 12504.0,
+     "supplyVoltage": 12.25,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01d1000100000027536b837700000001000d3d50536b821302b5ba93008c3fd702001409000000000000682616140207fffc000004d2000001b801ae0027ffffffff001daf4a00024dc3001d93ef1c02000030d8000000080065e7",
+   "expected": [
+    {
+     "batterySOC": 38.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.9,
+     "ambientTemp": 28.0,
+     "odo": 12504.0,
+     "supplyVoltage": 12.25,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a006301d2000100000827536b837a10000080000c3d50536b821302b5ba93008c3fd7020014090000000000006800133f00a22616140207fffc000004d2000001b801ae0027ffffffff001daf4a00024dc3001d93ef1c06000030d800000000008572",
+   "expected": [
+    {
+     "batterySOC": 38.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 51.9,
+     "ambientTemp": 28.0,
+     "odo": 12504.0,
+     "supplyVoltage": 12.25,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  },
+  {
+   "hex": "5a005e01d3000100000027536b83cb00000004000c3d50536b821302b5ba93008c3fd702001409000000000000582716140208fffe000004d2000001b801ae0028ffffffff001daf5b00024dc3001d93ef1c06000030d80000000000de73",
+   "expected": [
+    {
+     "batterySOC": 39.0,
+     "batteryTempMax": 22.0,
+     "batteryTempMin": 20.0,
+     "batteryVoltage": 52.0,
+     "ambientTemp": 28.0,
+     "odo": 12504.0,
+     "supplyVoltage": 12.26,
+     "astraBatterySOC": 80.0
+    }
+   ]
+  }
+ ]
+}

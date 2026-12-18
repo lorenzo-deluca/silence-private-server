@@ -24,7 +24,7 @@ source = ["."]
 omit = ["tests/*"]
 
 [tool.coverage.report]
-fail_under = 50
+fail_under = 55
 show_missing = true
 skip_covered = true
 
