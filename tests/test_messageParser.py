@@ -222,7 +222,7 @@ def test_astra_non_rcan_frame_does_not_raise(parser):
     # The $ASTRA login frame and other non-RCAN payloads should be accepted
     # silently (no field matches any header, no exception raised).
     parser.parse_message_from_scooter_protocol_astra(
-        b"$ASTRA;AT402;860873043967941;;7.0.61.35;Z;0\r\n"
+        b"$ASTRA;AT402;860000000000000;;7.0.61.35;Z;0\r\n"
     )
 
 
