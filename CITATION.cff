@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: If you use this software, please cite it as below.
+title: Silence Private Server
+type: software
+authors:
+  - family-names: De Luca
+    given-names: Lorenzo
+repository-code: https://github.com/lorenzo-deluca/silence-private-server
+license: AGPL-3.0-only
+keywords: [silence, seat-mo, astra, telematics, mqtt, home-assistant, reverse-engineering]
