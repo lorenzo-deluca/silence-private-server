@@ -25,6 +25,7 @@
         "MQTTuser" : "",
         "MQTTpass" : "",
         "TLS": false,
+        "HomeAssistantDiscovery": false,
         "TopicPrefix": "home/silence-server"
     }
 }

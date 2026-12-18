@@ -15,6 +15,7 @@ from helpers.constants import (
     TOPIC_SCOOTER_STATUS,
     scooter_topic,
 )
+from helpers.ha_discovery import discovery_message
 
 log = logging.getLogger(LOGGER_NAME)
 
@@ -27,6 +28,9 @@ class MQTTService:
         self.password = configuration["MQTTpass"]
         self.tls = configuration.get("TLS", False)
         self.ca_certs = configuration.get("CACerts")  # None: the system's certificate authorities
+        # Opt-in: users of the YAML package or of another integration would get duplicates.
+        self.discovery = configuration.get("HomeAssistantDiscovery", False)
+        self.discovery_prefix = configuration.get("DiscoveryPrefix", "homeassistant")
         self.prefix = configuration["TopicPrefix"] + "/" + imei
         self.imei = imei
         self.availability_topic = self.build_topic(MQTT_AVAILABILITY)
@@ -52,6 +56,9 @@ class MQTTService:
             return
         client.subscribe(f"{self.build_topic(MQTT_COMMAND)}/+")
         self.publish(self.availability_topic, "online", retain=True, qos=1)
+        if self.discovery:
+            topic, payload = discovery_message(self.discovery_prefix, self.prefix, self.imei)
+            self.publish(topic, payload, retain=True, qos=1)
 
     def on_connect_fail(self, client, userdata):
         log.warning(
