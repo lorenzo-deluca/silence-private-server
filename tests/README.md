@@ -22,14 +22,13 @@ when the scooter firmware or CAN layout changes.
 From the repo root:
 
 ```bash
-pip install -r requirements.txt
-pip install pytest
-python -m pytest tests/ -v
+pip install -r requirements-dev.txt
+pytest --cov
 ```
 
 Tests are also run automatically on every push and pull request via
-GitHub Actions (see `.github/workflows/tests.yml`), on Python 3.9,
-3.11 and 3.13.
+GitHub Actions (see `.github/workflows/ci.yml`), on every supported
+Python version, together with `ruff`, `mypy` and a dependency audit.
 
 ## How to add a new test
 

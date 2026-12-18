@@ -167,3 +167,6 @@ logs/
 # Local HA sensor dumps used for debugging
 ha_hist.json
 ha_today.json
+
+# Tool caches
+.ruff_cache/
