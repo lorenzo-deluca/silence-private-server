@@ -1,9 +1,18 @@
-from helpers.constants import *
-import paho.mqtt.client as mqtt
 import logging
 import time
+
+import paho.mqtt.client as mqtt
 from pubsub import pub
-from helpers.command import Command
+
+from helpers.constants import (
+    LOGGER_NAME,
+    MQTT_COMMAND,
+    MQTT_RESULT,
+    MQTT_STATUS,
+    TOPIC_COMMAND_RECEIVED,
+    TOPIC_COMMAND_RESULT,
+    TOPIC_SCOOTER_STATUS,
+)
 
 log = logging.getLogger(LOGGER_NAME)
 
@@ -53,7 +62,7 @@ class MQTTService:
         if len(cmd) > 0:
             try:
                 pub.sendMessage(TOPIC_COMMAND_RECEIVED, command=cmd, payload=message.payload.decode())
-            except Exception as ex :
+            except Exception:
                 log.error(f"Invalid command received: {cmd}")
                 self.publish(f"{self.build_topic(MQTT_COMMAND)}/{cmd}/{MQTT_RESULT}", f"Invalid command {cmd}")
                 return
@@ -82,9 +91,9 @@ class MQTTService:
 
             self.client.loop_start()
 
-        except Exception:
+        except Exception as ex:
             log.exception("Exception in MQTTService start")
-            raise Exception("Exception in MQTTService start")
+            raise Exception("Exception in MQTTService start") from ex
 
     def stop(self):
         log.info(f"Stopping MQTT Service for IMEI: {self.imei}")
@@ -99,7 +108,7 @@ class MQTTService:
 
         for parameter in scooter_status:
             try:
-                if scooter_status[parameter]["value"] != None:
+                if scooter_status[parameter]["value"] is not None:
                     MQTT_topic = scooter_status[parameter]["MQTT_topic"]
                     value = scooter_status[parameter]["value"]
                     self.publish(f"{self.build_topic(MQTT_STATUS)}/{MQTT_topic}",value)

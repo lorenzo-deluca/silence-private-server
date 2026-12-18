@@ -1,13 +1,19 @@
 import json
-import threading
-import time
 import logging
 import os
-from pubsub import pub
+import threading
+import time
 from queue import Queue
 
-from helpers.constants import *
+from pubsub import pub
+
 from helpers.command import Command
+from helpers.constants import (
+    LOGGER_NAME,
+    RAW_COMMAND_CODE,
+    TOPIC_COMMAND_RECEIVED,
+    TOPIC_COMMAND_RESULT,
+)
 
 log = logging.getLogger(LOGGER_NAME)
 
@@ -83,7 +89,7 @@ class CommandService:
 
         except Exception as ex:
             log.exception("Exception in command_received")
-            raise ValueError(f"Command not configurated: {command}, error {ex}")
+            raise ValueError(f"Command not configurated: {command}, error {ex}") from ex
 
     def cleanup_queue(self):
         for item in list(self.command_queue.queue):

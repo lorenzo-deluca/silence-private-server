@@ -1,12 +1,13 @@
 import json
-import time
 import platform
+import time
 from concurrent.futures import ThreadPoolExecutor
 
-from helpers.constants import *
+from helpers.constants import VERSION
 from helpers.logger import setup_logger
 from services.MQTTService import MQTTService
 from services.SilenceServerService import SilenceServerService
+
 
 def start_services_for_imei(configuration, imei, index, logger):
     """Start Silence Server and MQTT Service for a given IMEI number."""

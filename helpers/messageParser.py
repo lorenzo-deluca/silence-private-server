@@ -1,4 +1,3 @@
-from helpers.constants import *
 import collections
 import hashlib
 import json
@@ -7,6 +6,8 @@ import os
 import time
 
 from pubsub import pub
+
+from helpers.constants import LOGGER_NAME, TOPIC_SCOOTER_STATUS
 
 log = logging.getLogger(LOGGER_NAME)
 
@@ -65,10 +66,10 @@ class MessageParser:
 
         # Valid single-frame lengths derived from decode config — used to detect bundled frames.
         self._valid_z_lengths = {
-            l
+            length
             for p in self.message_decode.values()
             for mt in p["message_type"]
-            for l in mt["message_lenght"]
+            for length in mt["message_lenght"]
         }
 
         # Fields populated by extended CAN polling (_parse_extended_can).
@@ -129,7 +130,7 @@ class MessageParser:
                     # unacknowledged bundle is re-sent for hours, and the
                     # module alternates between a handful of pending bundles,
                     # so remembering only the previous one lets them through.
-                    digest = hashlib.md5(bytes(payload)).hexdigest()
+                    digest = hashlib.md5(bytes(payload), usedforsecurity=False).hexdigest()
                     if digest in self._seen_bundle_digests:
                         log.info(
                             "Duplicate bundled Z frame re-sent by the module "

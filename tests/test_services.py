@@ -10,16 +10,13 @@ These tests validate:
 
 No network, no broker: sockets are faked, MQTT connects asynchronously.
 """
-import socket
 import time
 
 import pytest
 
-from helpers.command import Command
 from services.CommandService import CommandService
-from services.SilenceServerService import SilenceServerService
 from services.MQTTService import MQTTService
-
+from services.SilenceServerService import SilenceServerService
 
 # ---------------------------------------------------------------------------
 # Fakes
@@ -84,26 +81,26 @@ def test_telegram_receiver_eof_on_idle_socket_flags_crash():
 def test_telegram_receiver_eof_mid_frame_does_not_busy_loop():
     # FIN in the middle of an Astra frame: the inner recv() loop must
     # detect b'' instead of re-checking the same bytes forever.
-    messages, crashed = _receive(FakeSocket([b'$', b'G', b'P']))
+    _messages, crashed = _receive(FakeSocket([b'$', b'G', b'P']))
     assert crashed == 1
 
 
 def test_telegram_receiver_eof_mid_frame_Z_protocol():
     # Z frame announcing 10 bytes but connection dies after 4.
-    messages, crashed = _receive(FakeSocket([b'Z', b'\x00', b'\x0a', b'\x01']))
+    _messages, crashed = _receive(FakeSocket([b'Z', b'\x00', b'\x0a', b'\x01']))
     assert crashed == 1
 
 
 def test_telegram_receiver_connection_reset_flags_crash():
     # RST mid-communication: must be a crash (1), not "no data" (0),
     # otherwise the caller loops calling recv() on a dead socket.
-    messages, crashed = _receive(FakeSocket([ConnectionResetError(104, "reset")]))
+    _messages, crashed = _receive(FakeSocket([ConnectionResetError(104, "reset")]))
     assert crashed == 1
 
 
 def test_telegram_receiver_timeout_still_returns_no_crash():
     # A plain timeout is the normal "nothing to read" case: flag stays 0.
-    messages, crashed = _receive(FakeSocket([socket.timeout()]))
+    messages, crashed = _receive(FakeSocket([TimeoutError()]))
     assert crashed == 0
     assert messages == []
 
@@ -122,14 +119,14 @@ def test_telegram_receiver_partial_frame_from_scooter_is_dropped():
     # NEW behaviour: a truncated Astra frame (GSM cut / flaky CAN bus) is
     # never delivered to the parser — misaligned split() used to produce
     # absurd values (odo=980M). A round with ONLY garbage closes the socket.
-    messages, crashed = _receive(FakeSocket([b'$', b'A', socket.timeout()]))
+    messages, crashed = _receive(FakeSocket([b'$', b'A', TimeoutError()]))
     assert crashed == 1
     assert len(messages) == 0
 
 
 def test_telegram_receiver_partial_frame_from_silence_bridge_kept():
     # Legacy behaviour preserved on the Silence-official side (bridge mode).
-    messages, crashed = _receive(FakeSocket([b'$', b'A', socket.timeout()]),
+    messages, crashed = _receive(FakeSocket([b'$', b'A', TimeoutError()]),
                                  receiver="S")
     assert crashed == 0
     assert len(messages) == 1
@@ -139,7 +136,7 @@ def test_telegram_receiver_partial_frame_from_silence_bridge_kept():
 def test_telegram_receiver_scanner_junk_dropped_and_connection_closed():
     # Internet scanners hitting the exposed port send HTTP bytes; they must
     # never reach the parser/DB and the connection must be closed at once.
-    junk = [bytes([c]) for c in b'GET / HTTP/1.1'] + [socket.timeout()]
+    junk = [bytes([c]) for c in b'GET / HTTP/1.1'] + [TimeoutError()]
     messages, crashed = _receive(FakeSocket(junk))
     assert crashed == 1
     assert len(messages) == 0
@@ -149,7 +146,7 @@ def test_telegram_receiver_valid_frame_then_junk_keeps_connection():
     # A round that contains at least one VALID frame keeps the connection
     # alive even if trailing garbage is dropped (flaky scooter mid-ride).
     seq = ([bytes([c]) for c in b'$RCAN,ER' + b'\r' + b'\n']
-           + [bytes([c]) for c in b'GARBAGE'] + [socket.timeout()])
+           + [bytes([c]) for c in b'GARBAGE'] + [TimeoutError()])
     messages, crashed = _receive(FakeSocket(seq))
     assert crashed == 0
     assert len(messages) == 1
@@ -171,7 +168,7 @@ def test_command_executed_without_nameerror(command_service):
     command_service.command_received("POLL", "")
     command = command_service.get_next_command()
     # Pre-fix this raised NameError in the scooter socket thread.
-    command_service.command_executed(command, "Ok".encode())
+    command_service.command_executed(command, b"Ok")
     assert command_service.command_queue.qsize() == 0
 
 

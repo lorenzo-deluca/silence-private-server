@@ -13,10 +13,9 @@ correct IMEI.
 """
 import pytest
 
+import services.CommandService as cs_mod
 from helpers.command import Command
 from services.CommandService import CommandService
-import services.CommandService as cs_mod
-
 
 TEST_IMEI = "860873043967941"
 

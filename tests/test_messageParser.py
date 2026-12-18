@@ -11,12 +11,12 @@ These tests validate:
 Real raw frames captured from a SEAT Mo 125 with the Astra AT402 v7.0.61.35
 telematics module are used where possible.
 """
-import pytest
 from unittest.mock import patch
+
+import pytest
 
 import helpers.messageParser as mp
 from helpers.messageParser import MessageParser
-
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -65,7 +65,7 @@ def test_parser_handles_empty_data(parser):
 # ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize(
-    "rcan_id,bits,expected_mode",
+    ("rcan_id", "bits", "expected_mode"),
     [
         ("280", 0x00, "OFF"),    # bits 4-5 = 00
         ("280", 0x10, "ECO"),    # bits 4-5 = 01
@@ -541,7 +541,7 @@ def test_valid_odo_does_publish(parser, monkeypatch):
 # Status transitions drive scooter_off flag
 # ---------------------------------------------------------------------------
 
-@pytest.mark.parametrize("status,expected_off", [
+@pytest.mark.parametrize(("status", "expected_off"), [
     (0, True),   # off
     (1, True),   # lock
     (2, False),  # startup
@@ -672,8 +672,10 @@ def test_stms_publishes_only_decoded_keys(parser, monkeypatch):
     parser.parse_message_from_scooter_protocol_astra(STMS_FRAME)
     assert len(calls) == 1
     published = calls[0]["scooter_status"]
-    assert "batterySOC" in published and "VIN" in published
-    assert "odo" not in published and "speed" not in published
+    assert "batterySOC" in published
+    assert "VIN" in published
+    assert "odo" not in published
+    assert "speed" not in published
 
 
 def test_stms_does_not_touch_status(parser, monkeypatch):

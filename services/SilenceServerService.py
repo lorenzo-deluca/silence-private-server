@@ -1,15 +1,13 @@
 import logging
+import socket
 import threading
 import time
-import socket
+from _thread import start_new_thread
 
 from pubsub import pub
-from _thread import *
 
-from helpers.constants import *
+from helpers.constants import LOGGER_NAME, TOPIC_SOCKET
 from helpers.messageParser import MessageParser
-from helpers.command import Command
-
 from services.CommandService import CommandService
 from services.DBService import DBService
 
@@ -171,37 +169,37 @@ class SilenceServerService(threading.Thread):
                         try:
                             log.info(f"Sending command to scooter: {command.get_command()}")
                             scooterSocket.send(command.get_command())
-                            log.info(f"sent command to scooter")
-                            self.commandService.command_executed(command, "Ok".encode())
+                            log.info("sent command to scooter")
+                            self.commandService.command_executed(command, b"Ok")
                         except Exception as e:
                             log.error(f"Command {command.Code} execution failed: {e}")
                             self.commandService.command_failed(command)
                             continue
 
                     if self.BMScellVoltage_pooling_interval > 0 and time.time() - last_BMS_pooling_time > self.BMScellVoltage_pooling_interval and not self.parser.scooter_off:
-                        scooterSocket.send("$RCAN,185".encode())
-                        scooterSocket.send("$RCAN,186".encode())
-                        scooterSocket.send("$RCAN,187".encode())
-                        scooterSocket.send("$RCAN,188".encode())
+                        scooterSocket.send(b"$RCAN,185")
+                        scooterSocket.send(b"$RCAN,186")
+                        scooterSocket.send(b"$RCAN,187")
+                        scooterSocket.send(b"$RCAN,188")
                         # Extended CAN: ECU mode/switches, range, BMS flags
                         # Small delay between sends to avoid overwhelming the Astra module
                         time.sleep(0.05)
-                        scooterSocket.send("$RCAN,182".encode())
+                        scooterSocket.send(b"$RCAN,182")
                         time.sleep(0.05)
-                        scooterSocket.send("$RCAN,280".encode())
+                        scooterSocket.send(b"$RCAN,280")
                         time.sleep(0.05)
-                        scooterSocket.send("$RCAN,300".encode())
+                        scooterSocket.send(b"$RCAN,300")
                         # Decoded CAN sensors: BMS current, temperatures, Votol RPM/power/voltage
                         time.sleep(0.05)
-                        scooterSocket.send("$RCAN,181".encode())
+                        scooterSocket.send(b"$RCAN,181")
                         time.sleep(0.05)
-                        scooterSocket.send("$RCAN,189".encode())
+                        scooterSocket.send(b"$RCAN,189")
                         time.sleep(0.05)
-                        scooterSocket.send("$RCAN,371".encode())
+                        scooterSocket.send(b"$RCAN,371")
                         time.sleep(0.05)
-                        scooterSocket.send("$RCAN,381".encode())
+                        scooterSocket.send(b"$RCAN,381")
                         time.sleep(0.05)
-                        scooterSocket.send("$RCAN,391".encode())
+                        scooterSocket.send(b"$RCAN,391")
                         last_BMS_pooling_time = time.time()
 
                     if self.keepAliveInterval > 0 and time.time() - last_keep_alive_sent > self.keepAliveInterval:
@@ -235,12 +233,12 @@ class SilenceServerService(threading.Thread):
 
                 try:
                     scooterSocket.close()
-                except:
+                except Exception:
                     log.error("socket scooter already close")
 
                 try:
                     silenceClientSocket.close()
-                except:
+                except Exception:
                     log.error("socket silence server already close")
 
                 if did_increment_count:
@@ -267,7 +265,7 @@ class SilenceServerService(threading.Thread):
                         start_new_thread(listenerClient, (conn, ))
                         log.info("client connnected: "+str(self.connectionCount))
                         time.sleep(0.01)
-                    except:
+                    except Exception:
                         time.sleep(0.01)
                         continue
 
@@ -290,7 +288,6 @@ class SilenceServerService(threading.Thread):
         while 1:
             try:
                 data = bytearray()
-                oldDataLen = len(data)
                 protocol = ""
                 byte = scooterSocket.recv(1)
                 if not byte:    # recv() returned b'': peer closed the connection (EOF)
@@ -312,16 +309,13 @@ class SilenceServerService(threading.Thread):
                         log.error(f"socket closed by peer (EOF) mid-frame on receiver {receiverName}")
                         return messages,1
                     data += byte
-                    if protocol == "Astra" and int(data[-1]) == 10 and int(data[-2]) == 13: #check for end of message started with $
-                        _messageReceived(messages,data,protocol)
-                        break
-                    elif protocol == "Z" and len(data) >= 3 and int.from_bytes(data[1:3], byteorder='big') == len(data):    #check for end of message started with Z
+                    astra_end = protocol == "Astra" and data[-2:] == b"\r\n"
+                    z_end = protocol == "Z" and len(data) >= 3 and int.from_bytes(data[1:3], byteorder='big') == len(data)
+                    if astra_end or z_end:
                         _messageReceived(messages,data,protocol)
                         break
 
-                    oldDataLen = len(data)
-
-            except socket.timeout:
+            except TimeoutError:
                 if len(data) > 0:
                     if protocol == "Astra" and len(data) >= 2 and int(data[-1]) == 10 and int(data[-2]) == 13:
                         # Trame Astra complète arrivée pile au timeout

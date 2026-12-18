@@ -1,9 +1,11 @@
+import logging
+import sqlite3
 import threading
 import time
-from helpers.constants import *
-import sqlite3
-import logging
+
 from pubsub import pub
+
+from helpers.constants import LOGGER_NAME, TOPIC_SOCKET
 
 log = logging.getLogger(LOGGER_NAME)
 
