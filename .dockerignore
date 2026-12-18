@@ -1,0 +1,21 @@
+# Secrets and personal data: never bake them into an image
+configuration.json
+logs/
+
+# Not needed at runtime
+.git/
+.github/
+docs/
+images/
+packages/
+tests/
+*.md
+**/__pycache__/
+*.py[cod]
+.venv/
+venv/
+.coverage*
+htmlcov/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
