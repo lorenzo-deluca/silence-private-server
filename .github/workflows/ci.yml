@@ -63,12 +63,32 @@ jobs:
       - run: pip install pip-audit==2.10.1
       - run: pip-audit --strict -r requirements.txt
 
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --build-arg VERSION=ci -t silence-server:ci .
+      - name: Start the container, connect, stop it with SIGTERM
+        run: |
+          jq '.IMEI_List = ["860000000000000"] | .TCPServer.bridgeMode = false | .MQTT.Enabled = false' \
+            configuration.template.json > ci-configuration.json
+          docker run -d --name smoke -p 38955:38955 \
+            -v "$PWD/ci-configuration.json:/app/configuration.json:ro" silence-server:ci
+          for _ in $(seq 30); do (: > /dev/tcp/127.0.0.1/38955) 2>/dev/null && break; sleep 1; done
+          (: > /dev/tcp/127.0.0.1/38955)
+          docker stop -t 20 smoke
+          docker logs smoke
+          test "$(docker inspect -f '{{.State.ExitCode}}' smoke)" = 0
+
   # Single required check for branch protection: it keeps working when jobs
   # or matrix entries change. A skipped job would count as passed, hence always().
   all-checks:
     name: All checks passed
     if: always()
-    needs: [lint, test, audit]
+    needs: [lint, test, audit, docker]
     runs-on: ubuntu-latest
     steps:
       - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
