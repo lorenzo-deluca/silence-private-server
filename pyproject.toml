@@ -16,6 +16,7 @@ ignore = ["E501"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
+markers = ["e2e: needs an MQTT broker, see tests/test_e2e.py"]
 xfail_strict = true
 
 [tool.coverage.run]
