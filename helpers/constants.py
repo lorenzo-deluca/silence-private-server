@@ -9,6 +9,12 @@ TOPIC_SCOOTER_STATUS = "scooter_status"
 TOPIC_COMMAND_RECEIVED = "command_received"
 TOPIC_COMMAND_RESULT = "command_result"
 
+
+def scooter_topic(topic: str, imei: str) -> str:
+    """Internal topic of one scooter: services of different IMEIs must not hear each other."""
+    return f"{topic}_{imei}"
+
+
 # defaults MQTT topics
 MQTT_STATUS = "status"
 MQTT_COMMAND = "command"
