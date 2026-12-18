@@ -10,6 +10,7 @@ These tests validate:
 
 No network, no broker: sockets are faked, MQTT connects asynchronously.
 """
+
 import time
 
 import pytest
@@ -21,6 +22,7 @@ from services.SilenceServerService import SilenceServerService
 # ---------------------------------------------------------------------------
 # Fakes
 # ---------------------------------------------------------------------------
+
 
 class FakeSocket:
     """Scripted socket: recv() returns/raises each item once, then b'' (EOF).
@@ -46,13 +48,14 @@ class FakeSocket:
             if isinstance(item, BaseException):
                 raise item
             return item
-        return b''
+        return b""
 
 
 def _receive(fake_socket, first_frame=True, receiver="A"):
     # _telegramReceiver does not use `self`, call it unbound
     return SilenceServerService._telegramReceiver(
-        None, fake_socket, 0.2, 0.2, receiver, first_frame)
+        None, fake_socket, 0.2, 0.2, receiver, first_frame
+    )
 
 
 COMMAND_CONFIG = {"command": "$POLL\r\n", "maxretry": 3, "timeout": 60}
@@ -70,6 +73,7 @@ def command_service():
 # Bug 2: _telegramReceiver EOF handling (busy-loop on disconnect)
 # ---------------------------------------------------------------------------
 
+
 def test_telegram_receiver_eof_on_idle_socket_flags_crash():
     # Peer closed the connection: recv() returns b'' immediately.
     # Pre-fix this returned crashedFlag=0 and the caller spun forever.
@@ -81,13 +85,13 @@ def test_telegram_receiver_eof_on_idle_socket_flags_crash():
 def test_telegram_receiver_eof_mid_frame_does_not_busy_loop():
     # FIN in the middle of an Astra frame: the inner recv() loop must
     # detect b'' instead of re-checking the same bytes forever.
-    _messages, crashed = _receive(FakeSocket([b'$', b'G', b'P']))
+    _messages, crashed = _receive(FakeSocket([b"$", b"G", b"P"]))
     assert crashed == 1
 
 
 def test_telegram_receiver_eof_mid_frame_Z_protocol():
     # Z frame announcing 10 bytes but connection dies after 4.
-    _messages, crashed = _receive(FakeSocket([b'Z', b'\x00', b'\x0a', b'\x01']))
+    _messages, crashed = _receive(FakeSocket([b"Z", b"\x00", b"\x0a", b"\x01"]))
     assert crashed == 1
 
 
@@ -107,36 +111,35 @@ def test_telegram_receiver_timeout_still_returns_no_crash():
 
 def test_telegram_receiver_complete_frame_then_eof():
     # A full Astra frame is delivered, then EOF is reported on the next read.
-    frame = [b'$', b'A', b'\r', b'\n']
+    frame = [b"$", b"A", b"\r", b"\n"]
     messages, crashed = _receive(FakeSocket(frame))
     assert crashed == 1
     assert len(messages) == 1
     assert messages[0]["protocol"] == "Astra"
-    assert bytes(messages[0]["data"]) == b'$A\r\n'
+    assert bytes(messages[0]["data"]) == b"$A\r\n"
 
 
 def test_telegram_receiver_partial_frame_from_scooter_is_dropped():
     # NEW behaviour: a truncated Astra frame (GSM cut / flaky CAN bus) is
     # never delivered to the parser — misaligned split() used to produce
     # absurd values (odo=980M). A round with ONLY garbage closes the socket.
-    messages, crashed = _receive(FakeSocket([b'$', b'A', TimeoutError()]))
+    messages, crashed = _receive(FakeSocket([b"$", b"A", TimeoutError()]))
     assert crashed == 1
     assert len(messages) == 0
 
 
 def test_telegram_receiver_partial_frame_from_silence_bridge_kept():
     # Legacy behaviour preserved on the Silence-official side (bridge mode).
-    messages, crashed = _receive(FakeSocket([b'$', b'A', TimeoutError()]),
-                                 receiver="S")
+    messages, crashed = _receive(FakeSocket([b"$", b"A", TimeoutError()]), receiver="S")
     assert crashed == 0
     assert len(messages) == 1
-    assert bytes(messages[0]["data"]) == b'$A'
+    assert bytes(messages[0]["data"]) == b"$A"
 
 
 def test_telegram_receiver_scanner_junk_dropped_and_connection_closed():
     # Internet scanners hitting the exposed port send HTTP bytes; they must
     # never reach the parser/DB and the connection must be closed at once.
-    junk = [bytes([c]) for c in b'GET / HTTP/1.1'] + [TimeoutError()]
+    junk = [bytes([c]) for c in b"GET / HTTP/1.1"] + [TimeoutError()]
     messages, crashed = _receive(FakeSocket(junk))
     assert crashed == 1
     assert len(messages) == 0
@@ -145,17 +148,21 @@ def test_telegram_receiver_scanner_junk_dropped_and_connection_closed():
 def test_telegram_receiver_valid_frame_then_junk_keeps_connection():
     # A round that contains at least one VALID frame keeps the connection
     # alive even if trailing garbage is dropped (flaky scooter mid-ride).
-    seq = ([bytes([c]) for c in b'$RCAN,ER' + b'\r' + b'\n']
-           + [bytes([c]) for c in b'GARBAGE'] + [TimeoutError()])
+    seq = (
+        [bytes([c]) for c in b"$RCAN,ER" + b"\r" + b"\n"]
+        + [bytes([c]) for c in b"GARBAGE"]
+        + [TimeoutError()]
+    )
     messages, crashed = _receive(FakeSocket(seq))
     assert crashed == 0
     assert len(messages) == 1
-    assert bytes(messages[0]["data"]) == b'$RCAN,ER' + b'\r' + b'\n'
+    assert bytes(messages[0]["data"]) == b"$RCAN,ER" + b"\r" + b"\n"
 
 
 # ---------------------------------------------------------------------------
 # Bug 1: CommandService NameError on undefined `imei`
 # ---------------------------------------------------------------------------
+
 
 def test_command_received_queues_without_nameerror(command_service):
     # Pre-fix the log f-string raised NameError, swallowed and re-raised
@@ -182,7 +189,8 @@ def test_command_failed_requeues_for_retry(command_service):
 
 def test_command_failed_retry_limit_without_nameerror(command_service):
     command_service.commands_definition = {
-        "POLL": {"command": "$POLL\r\n", "maxretry": 1, "timeout": 60}}
+        "POLL": {"command": "$POLL\r\n", "maxretry": 1, "timeout": 60}
+    }
     command_service.command_received("POLL", "")
     command = command_service.get_next_command()
     command_service.command_failed(command)
@@ -210,10 +218,11 @@ def test_cleanup_queue_timeout_without_nameerror(command_service):
 # Bug 3: MQTTService must not die when the broker is unreachable
 # ---------------------------------------------------------------------------
 
+
 def test_mqtt_start_does_not_raise_with_broker_down():
     configuration = {
         "MQTTbroker": "127.0.0.1",
-        "MQTTport": 1,          # nothing listens here
+        "MQTTport": 1,  # nothing listens here
         "MQTTuser": "user",
         "MQTTpass": "pass",
         "TopicPrefix": "silence-scooter",

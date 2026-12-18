@@ -11,6 +11,7 @@ These tests validate:
 Real raw frames captured from a SEAT Mo 125 with the Astra AT402 v7.0.61.35
 telematics module are used where possible.
 """
+
 from unittest.mock import patch
 
 import pytest
@@ -22,6 +23,7 @@ from helpers.messageParser import MessageParser
 # Fixtures
 # ---------------------------------------------------------------------------
 
+
 @pytest.fixture
 def parser():
     """Fresh parser for each test."""
@@ -31,6 +33,7 @@ def parser():
 # ---------------------------------------------------------------------------
 # Basic parser behaviour
 # ---------------------------------------------------------------------------
+
 
 def test_parser_initializes_with_scooter_off(parser):
     assert parser.scooter_off is True
@@ -47,8 +50,16 @@ def test_parser_loads_all_required_configs(parser):
 
 def test_parser_declares_extended_can_keys(parser):
     # Our fix relies on a known list of extended-CAN fields
-    for key in ["driveMode", "motorRPM", "motorPower", "busVoltage",
-                "bmsCurrent", "batteryNTC1", "batteryNTC2", "batteryNTC3"]:
+    for key in [
+        "driveMode",
+        "motorRPM",
+        "motorPower",
+        "busVoltage",
+        "bmsCurrent",
+        "batteryNTC1",
+        "batteryNTC2",
+        "batteryNTC3",
+    ]:
         assert key in parser._extended_can_keys
 
 
@@ -64,13 +75,14 @@ def test_parser_handles_empty_data(parser):
 # $RCAN parsing (extended CAN sensors)
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.parametrize(
     ("rcan_id", "bits", "expected_mode"),
     [
-        ("280", 0x00, "OFF"),    # bits 4-5 = 00
-        ("280", 0x10, "ECO"),    # bits 4-5 = 01
+        ("280", 0x00, "OFF"),  # bits 4-5 = 00
+        ("280", 0x10, "ECO"),  # bits 4-5 = 01
         ("280", 0x20, "SPORT"),  # bits 4-5 = 10
-        ("280", 0x30, "CITY"),   # bits 4-5 = 11
+        ("280", 0x30, "CITY"),  # bits 4-5 = 11
     ],
 )
 def test_rcan_280_drive_mode_mapping(parser, rcan_id, bits, expected_mode):
@@ -171,6 +183,7 @@ def test_rcan_malformed_frame_does_not_raise(parser):
 # $RCAN 185-188 cell voltages via parse_message_from_scooter_protocol_astra
 # ---------------------------------------------------------------------------
 
+
 def test_astra_rcan_185_cell_voltages_via_public_api(parser):
     # $RCAN,185 carries cell voltages 1-4. Layout (0-indexed):
     #   positions[0] = "$RCAN"
@@ -182,20 +195,16 @@ def test_astra_rcan_185_cell_voltages_via_public_api(parser):
     # combined = positions[byte_pos[1]] + positions[byte_pos[0]]
     # For Cell1 (byte_pos [3,4]): positions[4] + positions[3]
     # So "0E" + "0D" = "0E0D" = 3597 mV
-    parser.parse_message_from_scooter_protocol_astra(
-        b"$RCAN,185,8,0D,0E,0E,0D,0C,0E,0F,0D,OK\r\n"
-    )
-    assert parser.parameters["Cell1Voltage"]["value"] == 0x0E0D   # 3597
-    assert parser.parameters["Cell2Voltage"]["value"] == 0x0D0E   # 3342
-    assert parser.parameters["Cell3Voltage"]["value"] == 0x0E0C   # 3596
-    assert parser.parameters["Cell4Voltage"]["value"] == 0x0D0F   # 3343
+    parser.parse_message_from_scooter_protocol_astra(b"$RCAN,185,8,0D,0E,0E,0D,0C,0E,0F,0D,OK\r\n")
+    assert parser.parameters["Cell1Voltage"]["value"] == 0x0E0D  # 3597
+    assert parser.parameters["Cell2Voltage"]["value"] == 0x0D0E  # 3342
+    assert parser.parameters["Cell3Voltage"]["value"] == 0x0E0C  # 3596
+    assert parser.parameters["Cell4Voltage"]["value"] == 0x0D0F  # 3343
 
 
 def test_astra_rcan_186_cell_voltages_via_public_api(parser):
     # Cells 5-8 on $RCAN,186 — same encoding pattern
-    parser.parse_message_from_scooter_protocol_astra(
-        b"$RCAN,186,8,10,0E,11,0E,12,0E,13,0E,OK\r\n"
-    )
+    parser.parse_message_from_scooter_protocol_astra(b"$RCAN,186,8,10,0E,11,0E,12,0E,13,0E,OK\r\n")
     assert parser.parameters["Cell5Voltage"]["value"] == 0x0E10
     assert parser.parameters["Cell6Voltage"]["value"] == 0x0E11
     assert parser.parameters["Cell7Voltage"]["value"] == 0x0E12
@@ -221,6 +230,7 @@ def test_astra_non_rcan_frame_does_not_raise(parser):
 # "Scooter off" reset of extended CAN fields (our 2026-04-22 fix)
 # ---------------------------------------------------------------------------
 
+
 def test_extended_can_fields_reset_when_scooter_off(parser):
     # Simulate the scooter having just been ridden:
     parser.parameters["motorRPM"]["value"] = 3000
@@ -235,20 +245,18 @@ def test_extended_can_fields_reset_when_scooter_off(parser):
     # status=0 at byte 82. Everything else can be zero, we only care
     # about scooter_off transitioning to True and the reset logic firing.
     frame = bytearray(94)
-    frame[0] = 0x5A          # Z marker
-    frame[1] = 0x00          # len hi
-    frame[2] = 0x5E          # len lo (94)
-    frame[3] = 0x01          # sub-count
-    frame[82] = 0            # status = 0 (off)
+    frame[0] = 0x5A  # Z marker
+    frame[1] = 0x00  # len hi
+    frame[2] = 0x5E  # len lo (94)
+    frame[3] = 0x01  # sub-count
+    frame[82] = 0  # status = 0 (off)
 
     parser.parse_message_from_scooter_protocol_Z(bytes(frame))
 
     assert parser.scooter_off is True
     # Extended CAN fields should be reset to "None"
     for key in parser._extended_can_keys:
-        assert parser.parameters[key]["value"] == "None", (
-            f"{key} not reset on scooter-off"
-        )
+        assert parser.parameters[key]["value"] == "None", f"{key} not reset on scooter-off"
 
 
 def test_extended_can_fields_kept_when_scooter_on(parser):
@@ -263,7 +271,7 @@ def test_extended_can_fields_kept_when_scooter_on(parser):
     frame[1] = 0x00
     frame[2] = 0x5E
     frame[3] = 0x01
-    frame[82] = 4            # status = 4 (moving)
+    frame[82] = 4  # status = 4 (moving)
 
     parser.parse_message_from_scooter_protocol_Z(bytes(frame))
 
@@ -277,6 +285,7 @@ def test_extended_can_fields_kept_when_scooter_on(parser):
 # Bundled Z frame debundling (our 2026-04-14 fix)
 # ---------------------------------------------------------------------------
 
+
 def test_normal_z_frame_not_touched_by_debundler(parser):
     # A 94-byte frame is the normal single-record case. The debundler
     # should not touch it.
@@ -285,7 +294,7 @@ def test_normal_z_frame_not_touched_by_debundler(parser):
     frame[1] = 0x00
     frame[2] = 0x5E  # 94
     frame[3] = 0x01  # 1 sub-record
-    frame[82] = 4    # status
+    frame[82] = 4  # status
     parser.parse_message_from_scooter_protocol_Z(bytes(frame))
     # Status must have been read from byte 82
     assert parser.parameters["status"]["value"] == 4
@@ -310,7 +319,7 @@ def _bundle(sub_count, status=4, odo=None, sub_size=88, speed=None):
         frame[base + 78] = 3 if i < sub_count - 1 else status
         if odo is not None:
             # odo occupies bytes 83-86 of a standalone frame -> 79-82 in a sub
-            frame[base + 79: base + 83] = int(odo).to_bytes(4, "big")
+            frame[base + 79 : base + 83] = int(odo).to_bytes(4, "big")
         if speed is not None:
             frame[base + 59] = int(speed) & 0xFF
     return bytes(frame)
@@ -342,7 +351,7 @@ def test_bundled_frame_with_frozen_odo_reports_stopped(parser, sub_count, monkey
     # are stale (the module alternated between pending bundles all night)
     clock[0] += 120
     parser.parse_message_from_scooter_protocol_Z(_bundle(sub_count, status=4, odo=16681, speed=82))
-    assert parser.parameters["status"]["value"] == 4      # still within the grace period
+    assert parser.parameters["status"]["value"] == 4  # still within the grace period
     clock[0] += mp.FROZEN_ODO_GRACE_SECONDS + 60
     parser.parse_message_from_scooter_protocol_Z(_bundle(sub_count, status=4, odo=16681, speed=81))
     assert parser.parameters["status"]["value"] == 0
@@ -361,7 +370,7 @@ def test_frozen_odo_within_grace_keeps_motion(parser, monkeypatch):
     clock = [5000.0]
     monkeypatch.setattr(mp, "_monotonic", lambda: clock[0])
     parser.parse_message_from_scooter_protocol_Z(_bundle(11, odo=17219, speed=54))
-    for step, speed in ((6, 30), (3, 0), (40, 0), (60, 12)):   # same km, red light
+    for step, speed in ((6, 30), (3, 0), (40, 0), (60, 12)):  # same km, red light
         clock[0] += step
         parser.parse_message_from_scooter_protocol_Z(_bundle(11, status=4, odo=17219, speed=speed))
         assert parser.parameters["status"]["value"] == 4
@@ -372,11 +381,13 @@ def test_frozen_clock_resets_when_odo_advances(parser, monkeypatch):
     clock = [9000.0]
     monkeypatch.setattr(mp, "_monotonic", lambda: clock[0])
     parser.parse_message_from_scooter_protocol_Z(_bundle(3, odo=100, speed=40))
-    clock[0] += mp.FROZEN_ODO_GRACE_SECONDS - 30      # frozen, still in grace
+    clock[0] += mp.FROZEN_ODO_GRACE_SECONDS - 30  # frozen, still in grace
     parser.parse_message_from_scooter_protocol_Z(_bundle(3, status=4, odo=100, speed=41))
     clock[0] += 10
-    parser.parse_message_from_scooter_protocol_Z(_bundle(3, status=4, odo=101, speed=42))   # advances -> reset
-    clock[0] += mp.FROZEN_ODO_GRACE_SECONDS - 30      # frozen again but the clock restarted
+    parser.parse_message_from_scooter_protocol_Z(
+        _bundle(3, status=4, odo=101, speed=42)
+    )  # advances -> reset
+    clock[0] += mp.FROZEN_ODO_GRACE_SECONDS - 30  # frozen again but the clock restarted
     parser.parse_message_from_scooter_protocol_Z(_bundle(3, status=4, odo=101, speed=43))
     assert parser.parameters["status"]["value"] == 4
 
@@ -411,7 +422,7 @@ def test_malformed_bundle_is_dropped(parser):
     """Payload not a multiple of the sub-frame size: slicing it would emit
     values straddling two records (odo=-1, soc=-23 seen in production)."""
     frame = bytearray(_bundle(11, odo=16000))
-    frame = frame[:-5]                      # truncate: payload no longer 11x88
+    frame = frame[:-5]  # truncate: payload no longer 11x88
     frame[1] = (len(frame) >> 8) & 0xFF
     frame[2] = len(frame) & 0xFF
     parser.parameters["odo"]["value"] = 16000.0
@@ -457,6 +468,7 @@ def test_bundled_frame_degenerate_sub_count_does_not_crash(parser):
 # ---------------------------------------------------------------------------
 # Corrupt Z frame filtering (our 2026-04-14 fix)
 # ---------------------------------------------------------------------------
+
 
 def test_corrupt_odo_value_is_rejected(parser):
     # An odo of 0x33FFFFFF ~ 870M is a known shutdown-corruption signature.
@@ -506,11 +518,12 @@ def test_corrupt_odo_skips_publish(parser, monkeypatch):
     parser.parse_message_from_scooter_protocol_Z(bytes(frame))
 
     # No publish must have occurred because the frame was rejected
-    status_publishes = [c for c in calls if c[1].get("scooter_status") is not None
-                        or (c[0] and c[0][0] == mp.TOPIC_SCOOTER_STATUS)]
-    assert status_publishes == [], (
-        f"Corrupt frame should not trigger a publish, got: {calls}"
-    )
+    status_publishes = [
+        c
+        for c in calls
+        if c[1].get("scooter_status") is not None or (c[0] and c[0][0] == mp.TOPIC_SCOOTER_STATUS)
+    ]
+    assert status_publishes == [], f"Corrupt frame should not trigger a publish, got: {calls}"
 
 
 def test_valid_odo_does_publish(parser, monkeypatch):
@@ -541,14 +554,18 @@ def test_valid_odo_does_publish(parser, monkeypatch):
 # Status transitions drive scooter_off flag
 # ---------------------------------------------------------------------------
 
-@pytest.mark.parametrize(("status", "expected_off"), [
-    (0, True),   # off
-    (1, True),   # lock
-    (2, False),  # startup
-    (3, False),  # ready/idle (moving trip active)
-    (4, False),  # riding
-    (5, True),   # shutdown
-])
+
+@pytest.mark.parametrize(
+    ("status", "expected_off"),
+    [
+        (0, True),  # off
+        (1, True),  # lock
+        (2, False),  # startup
+        (3, False),  # ready/idle (moving trip active)
+        (4, False),  # riding
+        (5, True),  # shutdown
+    ],
+)
 def test_scooter_off_flag_follows_status(parser, status, expected_off):
     parser.scooter_off = not expected_off  # start in opposite state
 
@@ -573,6 +590,7 @@ def test_get_scooter_off_status_getter(parser):
 # Ghost-values fix: nothing decoded => nothing republished
 # ---------------------------------------------------------------------------
 
+
 def _capture_publishes(monkeypatch):
     calls = []
     monkeypatch.setattr(mp.pub, "sendMessage", lambda *a, **kw: calls.append(kw))
@@ -584,21 +602,23 @@ def test_astra_er_frame_does_not_republish_cache(parser, monkeypatch):
     refresh last-update — the source of 'ghost riding' telemetry while the
     scooter sat parked with a faulty contactor."""
     calls = _capture_publishes(monkeypatch)
-    parser.parse_message_from_scooter_protocol_astra(bytearray(b'$RCAN,ER\r\n'))
+    parser.parse_message_from_scooter_protocol_astra(bytearray(b"$RCAN,ER\r\n"))
     assert calls == []
 
 
 def test_astra_heartbeat_does_not_republish_cache(parser, monkeypatch):
     calls = _capture_publishes(monkeypatch)
     parser.parse_message_from_scooter_protocol_astra(
-        bytearray(b'$ASTRA;AT402;860000000000000;;7.0.61.35;Z;0\r\n'))
+        bytearray(b"$ASTRA;AT402;860000000000000;;7.0.61.35;Z;0\r\n")
+    )
     assert calls == []
 
 
 def test_astra_valid_cells_publish_only_decoded_keys(parser, monkeypatch):
     calls = _capture_publishes(monkeypatch)
     parser.parse_message_from_scooter_protocol_astra(
-        bytearray(b'$RCAN,185,08,5A,0E,5E,0E,64,0E,62,0E,OK\r\n'))
+        bytearray(b"$RCAN,185,08,5A,0E,5E,0E,64,0E,62,0E,OK\r\n")
+    )
     assert len(calls) == 1
     published = calls[0]["scooter_status"]
     assert set(published.keys()) == {"Cell1Voltage", "Cell2Voltage", "Cell3Voltage", "Cell4Voltage"}
@@ -634,6 +654,7 @@ def test_stms_frame_decodes_snapshot_fields(parser):
 def test_stms_publishes_status(parser, monkeypatch):
     calls = []
     import helpers.messageParser as mp
+
     monkeypatch.setattr(mp.pub, "sendMessage", lambda *a, **kw: calls.append((a, kw)))
     parser.parse_message_from_scooter_protocol_astra(STMS_FRAME)
     assert len(calls) == 1
@@ -658,6 +679,7 @@ def test_stms_rejects_implausible_vin(parser):
 def test_stms_undecodable_frame_does_not_publish(parser, monkeypatch):
     calls = []
     import helpers.messageParser as mp
+
     monkeypatch.setattr(mp.pub, "sendMessage", lambda *a, **kw: calls.append((a, kw)))
     parser.parse_message_from_scooter_protocol_astra(b"$STMS,,\r\n")
     assert calls == []

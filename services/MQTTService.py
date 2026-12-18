@@ -16,8 +16,8 @@ from helpers.constants import (
 
 log = logging.getLogger(LOGGER_NAME)
 
-class MQTTService:
 
+class MQTTService:
     def __init__(self, configuration, imei):
         self.broker = configuration["MQTTbroker"]
         self.port = configuration["MQTTport"]
@@ -49,22 +49,31 @@ class MQTTService:
         client.subscribe(f"{self.build_topic(MQTT_COMMAND)}/+")
 
     def on_connect_fail(self, client, userdata):
-        log.warning(f"Connection to MQTT broker {self.broker}:{self.port} failed, retrying... (IMEI: {self.imei})")
+        log.warning(
+            f"Connection to MQTT broker {self.broker}:{self.port} failed, retrying... (IMEI: {self.imei})"
+        )
 
     def on_disconnect(self, client, userdata, rc):
         if rc != 0:
-            log.warning(f"Unexpected disconnect from MQTT broker (rc: {rc}), reconnecting... (IMEI: {self.imei})")
+            log.warning(
+                f"Unexpected disconnect from MQTT broker (rc: {rc}), reconnecting... (IMEI: {self.imei})"
+            )
 
     def on_message(self, client, userdata, message):
         log.debug(f"Received message '{message.payload.decode()}' on topic '{message.topic}'")
 
-        cmd = message.topic.replace(self.build_topic(MQTT_COMMAND)+"/", "")
+        cmd = message.topic.replace(self.build_topic(MQTT_COMMAND) + "/", "")
         if len(cmd) > 0:
             try:
-                pub.sendMessage(TOPIC_COMMAND_RECEIVED, command=cmd, payload=message.payload.decode())
+                pub.sendMessage(
+                    TOPIC_COMMAND_RECEIVED, command=cmd, payload=message.payload.decode()
+                )
             except Exception:
                 log.error(f"Invalid command received: {cmd}")
-                self.publish(f"{self.build_topic(MQTT_COMMAND)}/{cmd}/{MQTT_RESULT}", f"Invalid command {cmd}")
+                self.publish(
+                    f"{self.build_topic(MQTT_COMMAND)}/{cmd}/{MQTT_RESULT}",
+                    f"Invalid command {cmd}",
+                )
                 return
 
     def start(self):
@@ -111,7 +120,7 @@ class MQTTService:
                 if scooter_status[parameter]["value"] is not None:
                     MQTT_topic = scooter_status[parameter]["MQTT_topic"]
                     value = scooter_status[parameter]["value"]
-                    self.publish(f"{self.build_topic(MQTT_STATUS)}/{MQTT_topic}",value)
+                    self.publish(f"{self.build_topic(MQTT_STATUS)}/{MQTT_topic}", value)
             except Exception:
                 log.exception(f"Exception in publishing parameter {parameter}")
 

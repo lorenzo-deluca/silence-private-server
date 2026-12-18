@@ -4,7 +4,6 @@ import uuid
 
 
 class Command:
-
     def __init__(self, code, command_configuration):
 
         if not self.validate_command_configuration(command_configuration):
@@ -12,9 +11,9 @@ class Command:
 
         self.Code = code
         self.ID = str(uuid.uuid4())
-        self.command = command_configuration['command']
-        self.maxretry = command_configuration['maxretry']
-        self.timeout = command_configuration['timeout']
+        self.command = command_configuration["command"]
+        self.maxretry = command_configuration["maxretry"]
+        self.timeout = command_configuration["timeout"]
 
         self.TSInserted = time.time()
         self.TSExecuted = None
@@ -29,7 +28,7 @@ class Command:
         )
 
     def get_command(self):
-        return bytearray(self.command, 'utf-8')
+        return bytearray(self.command, "utf-8")
 
     def retry(self):
         self.retry_attempts += 1
@@ -44,11 +43,13 @@ class Command:
         self.TSExecuted = time.time()
 
     def to_json(self):
-        return json.dumps({
-            "ID": self.ID,
-            "Code": self.Code,
-            "Command": self.command,
-            "TSInserted": self.TSInserted,
-            "maxretry": self.maxretry,
-            "retry_attempts": self.retry_attempts
-        })
+        return json.dumps(
+            {
+                "ID": self.ID,
+                "Code": self.Code,
+                "Command": self.command,
+                "TSInserted": self.TSInserted,
+                "maxretry": self.maxretry,
+                "retry_attempts": self.retry_attempts,
+            }
+        )

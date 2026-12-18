@@ -33,6 +33,7 @@ def start_services_for_imei(configuration, imei, index, logger):
 
     return server, mqttService
 
+
 def main():
     print("Silence-Server Main")
 
@@ -74,6 +75,7 @@ def main():
                 mqttService.stop()
 
         exit(0)
+
 
 if __name__ == "__main__":
     print(f"Python version: {platform.python_version()}")
