@@ -1,15 +1,21 @@
-# Use an official Python runtime as the base image
 FROM python:3.14-slim
 
-# Set the working directory in the container
+# The release workflow passes the git tag.
+ARG VERSION=dev
+ENV SILENCE_SERVER_VERSION=$VERSION \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
 WORKDIR /app
 
-# Copy the requirements file to the container and install the Python dependencies
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy the rest of the application code to the container
 COPY . .
 
-# Set the command to run the Python service
+# Unprivileged user; logs/ is where LogToFile and SaveToDB write.
+RUN useradd --system --uid 1000 --no-create-home app && mkdir -p logs && chown app logs
+USER app
+
+EXPOSE 38955
 CMD ["python", "silence-server.py"]
