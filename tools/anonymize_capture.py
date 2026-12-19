@@ -43,6 +43,7 @@ READINGS = [
     ("ambientTemp", re.compile(r"^Ambient Temp C:\s+(-?\d+)\s*$")),
     ("astraBatterySOC", re.compile(r"^Batt:\s+[\d.]+V / (\d+)%")),
     ("supplyVoltage", re.compile(r"^Ext Volts:\s+([\d.]+)V\s*$")),
+    ("heading", re.compile(r"^\s*head:\s+([\d.]+) degrees\s*$")),
 ]
 
 

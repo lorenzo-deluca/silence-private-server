@@ -117,7 +117,7 @@ All topics start with `<TopicPrefix>/<IMEI>`.
 
 | Topic | Direction | Content |
 |---|---|---|
-| `…/status/<name>` | published, retained | One value per topic, names in `scooter_status_definition.json` (for example `SOCbatteria`, `odo`, `latitude`, `status`) |
+| `…/status/<name>` | published, retained | One value per topic, names in `scooter_status_definition.json` (for example `SOCbatteria`, `odo`, `latitude`, `heading`, `status`) |
 | `…/status/last-update` | published, retained | Time of the last report |
 | `…/availability` | published, retained | `online` while the server is connected to the broker, `offline` otherwise (last will) |
 | `…/command/<CMD>` | subscribed | Send a command, any payload |

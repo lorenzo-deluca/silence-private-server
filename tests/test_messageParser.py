@@ -711,3 +711,13 @@ def test_stms_does_not_touch_status(parser, monkeypatch):
     assert parser.parameters["status"]["value"] == 4
     assert parser.scooter_off is False
     assert "status" not in calls[0]["scooter_status"]
+
+
+def test_heading_is_read_unsigned_in_two_degree_steps(parser):
+    frame = bytearray(94)
+    frame[0:4] = b"Z\x00\x5e\x01"
+    frame[37] = 155  # above 127: a signed read would give a negative angle
+
+    parser.parse_message_from_scooter_protocol_Z(bytes(frame))
+
+    assert parser.parameters["heading"]["value"] == 310

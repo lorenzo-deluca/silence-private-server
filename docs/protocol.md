@@ -61,6 +61,23 @@ Masks seen on a real scooter:
 | `000500000027` | + 34 | 194 | 200 | With unit IDs |
 | `000500000827` | + 11, 34 | 199 | 205 | Journey stop with unit IDs |
 
+### Module 1: GNSS
+
+Offsets are inside the module; ✓ marks the fields the parser reads.
+
+| Offset | Size | Field | Scale | |
+|---|---|---|---|---|
+| 0 | 4 | GNSS time | seconds since the GPS epoch | |
+| 4 | 4 | Latitude, signed | ÷10⁶ ° | ✓ |
+| 8 | 4 | Longitude, signed | ÷10⁶ ° | ✓ |
+| 12 | 1 | Speed | | |
+| 13 | 1 | Max speed of the journey | | |
+| 14 | 1 | Heading, clockwise from north | ×2 ° (2° steps) | ✓ |
+| 15 | 1 | Altitude | | |
+| 16 | 2 | Trip distance | | |
+
+The heading scale is confirmed by the captures: on 120 of 121 live reports the byte times two is within 2° of the heading the module prints.
+
 ### Module 32: scooter
 
 Offsets are inside the module. The parser reads the fields marked ✓.

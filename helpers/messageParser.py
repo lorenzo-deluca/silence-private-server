@@ -208,7 +208,13 @@ class MessageParser:
                                         )
                                     elif self.message_decode[parameter]["data_type"] == "numeric":
                                         self.parameters[parameter]["value"] = (
-                                            int.from_bytes(value, byteorder="big", signed=True)
+                                            int.from_bytes(
+                                                value,
+                                                byteorder="big",
+                                                signed=self.message_decode[parameter].get(
+                                                    "signed", True
+                                                ),
+                                            )
                                             / self.message_decode[parameter]["divider"]
                                         )
                                         if (
