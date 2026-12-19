@@ -25,6 +25,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - The TCP server limits connections and frame size, stops cleanly on SIGTERM and fails fast when its port is busy.
 - `LogLevel` applies to the console, and the configuration is no longer printed at startup.
 - A range of 128 km or more was published as a negative number.
+- In bridge mode the scooter got the answer to its login 10 seconds late when the cloud answered with a bare acknowledgement.
 
 ### Security
 - Private vulnerability reporting enabled, see `SECURITY.md`.

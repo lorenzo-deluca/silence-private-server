@@ -336,6 +336,9 @@ class SilenceServerService(threading.Thread):
                     protocol = "Z"
                 elif int(data[-1]) == 6:  # ACK message
                     _messageReceived(messages, data, "ACK")
+                    # Like any other frame: without this the login ACK of the Silence
+                    # cloud reached the scooter only after the 10 s login timeout.
+                    scooterSocket.settimeout(secondoTimeout)
                     continue
                 scooterSocket.settimeout(secondoTimeout)
                 deadline = time.monotonic() + MAX_FRAME_SECONDS
