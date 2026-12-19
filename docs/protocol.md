@@ -11,6 +11,8 @@ Where the sources disagree, [Open questions](#open-questions) lists the conflict
 3. The module sends binary **Z packets** (below). The server acknowledges each with `0x06`. Unacknowledged data is re-sent later, often bundled with newer reports.
 4. Commands from the server are text lines ending in `\r\n` (see [Commands](#commands)). The module replies with text lines.
 
+To watch a session without a scooter, run the [simulator](simulator.md).
+
 The IMEI is the only credential and the link is not encrypted: see [SECURITY.md](../SECURITY.md).
 
 ## Z packet
@@ -161,6 +163,8 @@ Defined in `helpers/commands_definition.json`:
 | `BEEP_FLASH` | `$FIND,0,35,1,30,0` |
 | `POLL` | `$POLL` (send a report now) |
 | `SYNC` | `$STMS` (send a snapshot now) |
+
+The module answers `$<name>,OK` or, when it does not carry the command out, `$<name>,ER`: the captures show both for `$PWON`, `$TCOP` and `$FIND`, and do not tell why. The server sends its `$RCAN,<id>` reads without the `\r\n`, several back to back, and the module answers each.
 
 Module configuration over the serial port: `$IPAD1,<host>` and `$PORT1,<port>`.
 

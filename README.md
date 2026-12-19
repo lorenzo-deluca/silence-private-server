@@ -8,7 +8,7 @@
 
 A self-hosted replacement for the Silence/Seat cloud, for the Astra telematics module of **Silence S01** and **SEAT MÓ** electric scooters. Your scooter talks to your own server, its data lands on your MQTT broker and in Home Assistant, and you can still turn it on, open the seat or flash the lights.
 
-Tested on Silence S01 Connected, Silence S01+ and SEAT MÓ.
+Tested on Silence S01 Connected, Silence S01+ and SEAT MÓ. No scooter at hand? [Try it with the simulator](#try-it-without-a-scooter).
 
 > [!WARNING]
 > This project was built by analysing the traffic between the scooter and the Silence servers. It is not sponsored or supported by **Silence** or **Seat**. If you work there and would like to collaborate, write to [me@lorenzodeluca.dev](mailto:me@lorenzodeluca.dev?subject=[GitHub]Silence-Private-Server).
@@ -20,6 +20,7 @@ The project started from an idea by [Andrea Gasparini](https://www.linkedin.com/
 - [How it works](#how-it-works)
 - [Quick start](#quick-start)
 - [Configure the Astra module](#configure-the-astra-module)
+- [Try it without a scooter](#try-it-without-a-scooter)
 - [Configuration](#configuration)
 - [MQTT](#mqtt)
 - [Home Assistant](#home-assistant)
@@ -85,6 +86,23 @@ You need a serial connection to the module, through the OBD port under the seat.
 3. Send `$IPAD1,<your public IP or DNS name>`. To use a port other than 38955, also send `$PORT1,<port>`.
 
 The original values are `api.connectivity.silence.eco` and port `38955`: write them back to return to the Silence cloud.
+
+## Try it without a scooter
+
+The [simulator](docs/simulator.md) plays the Astra module: it logs in to your server, sends the same binary reports, answers the commands, and gives you a web page to ride it. Use it to try the server, to build a Home Assistant dashboard or to test a change.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/simulator-dark.png">
+  <img src="images/simulator-light.png" alt="The simulator page: the scooter and its controls on the left, the frames exchanged with the server on the right" width="800">
+</picture>
+
+Add the IMEI `860000000000000` to `IMEI_List`, set `bridgeMode` to `false`, start the server and then, from a clone of this repository:
+
+```shell
+python -m tools.scooter_simulator --imei 860000000000000 --server 127.0.0.1:38955
+```
+
+Open <http://127.0.0.1:8765>. It needs Python 3.11 or newer and nothing else; [docs/simulator.md](docs/simulator.md) has the options and a list of things to check.
 
 ## Configuration
 

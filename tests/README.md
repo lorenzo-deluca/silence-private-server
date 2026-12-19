@@ -14,10 +14,13 @@ when the scooter firmware or CAN layout changes.
 - `test_services.py`, `test_commandService.py`, `test_ha_discovery.py`, `test_main.py`,
   `test_logger.py`: TCP server, command queue, MQTT, configuration, logging and shutdown.
 - `test_anonymize_capture.py`: the tool that turns serial captures into fixtures.
+- `test_scooter_simulator.py`: the simulator of `tools/scooter_simulator.py` holds a whole
+  session with the real TCP server (login, commands, CAN reads, a ride, a lost link), also
+  in bridge mode with a stand-in for the Silence cloud.
 - `test_e2e.py`: a fake scooter replays a capture through the real server and a real MQTT
   broker, then receives a command sent over MQTT.
 
-About 120 tests run in a few seconds.
+The whole suite runs in about 15 seconds.
 
 ## How to run
 

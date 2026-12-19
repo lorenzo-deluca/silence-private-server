@@ -28,6 +28,8 @@ MQTT_TEST_BROKER=127.0.0.1:1883 pytest -m e2e
 
 CI also builds the Docker image and checks that it starts and stops cleanly.
 
+No scooter is needed to try a change: the [simulator](docs/simulator.md) plays one against your local server.
+
 ## Pull requests
 
 - One topic per pull request, with a test for every behaviour change.

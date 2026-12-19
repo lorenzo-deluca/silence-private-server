@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Configuration check at startup, with a message that names the wrong key.
 - Protocol notes in `docs/protocol.md`, a security policy and contribution guide.
 - Tests on anonymised real captures, an end-to-end test with a real MQTT broker, lint, type check, coverage and dependency audit in CI.
+- A scooter simulator with a web page, to try the server without a scooter: `tools/scooter_simulator.py`, see [docs/simulator.md](docs/simulator.md).
 
 ### Changed
 - Commands and status are isolated per scooter when more than one IMEI is configured.

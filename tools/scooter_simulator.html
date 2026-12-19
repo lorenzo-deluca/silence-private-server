@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scooter simulator</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: #f4f5f7; --card: #fff; --ink: #15181e; --muted: #5b6472; --line: #dde1e7;
+    --accent: #0b7a6b; --on-accent: #fff; --soft: #e7f4f1; --alert: #b42318;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #101317; --card: #181c22; --ink: #e9ecf0; --muted: #9aa4b2; --line: #2a303a;
+      --accent: #3fcfb8; --on-accent: #06211d; --soft: #12302b; --alert: #ff8a7a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 1.25rem; background: var(--page); color: var(--ink);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  header, main { max-width: 68rem; margin: 0 auto; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: 1rem; }
+  h1 { font-size: 1.25rem; margin: 0; }
+  h2 { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 .75rem; }
+  #target { color: var(--muted); margin-right: auto; font-variant-numeric: tabular-nums; }
+  main { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); gap: 1rem; align-items: start; }
+  @media (max-width: 52rem) { main { grid-template-columns: minmax(0, 1fr); } }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.1rem; }
+  .stack { display: grid; gap: 1rem; }
+  .pill {
+    display: inline-block; padding: .15rem .7rem; border-radius: 999px; border: 1px solid var(--line);
+    color: var(--muted); font-weight: 600; font-size: .85rem; white-space: nowrap;
+  }
+  .pill.lit, [data-link="online"], [data-status]:not([data-status="0"]) {
+    background: var(--accent); border-color: var(--accent); color: var(--on-accent);
+  }
+  .pill.blink { animation: blink 1s steps(2, jump-none) infinite; }
+  @keyframes blink { 50% { background: transparent; color: var(--accent); } }
+  @media (prefers-reduced-motion: reduce) { .pill.blink { animation: none; } }
+  .dash { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem 1rem; margin: .9rem 0; }
+  @media (max-width: 30rem) { .dash { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .dash div { display: grid; }
+  .dash b { font-size: 1.7rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .dash small, .facts, label small { color: var(--muted); }
+  meter { width: 100%; height: .6rem; }
+  .facts { margin: 0; font-variant-numeric: tabular-nums; }
+  .row { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; }
+  fieldset { border: 0; border-top: 1px solid var(--line); margin: 1rem 0 0; padding: .9rem 0 0; }
+  legend { padding: 0 .5rem 0 0; font-weight: 600; }
+  label { display: inline-flex; align-items: center; gap: .45rem; }
+  label.slider { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) 4.5rem; margin-top: .55rem; }
+  label.slider output { text-align: right; font-variant-numeric: tabular-nums; }
+  input, select, button { font: inherit; color: inherit; accent-color: var(--accent); }
+  input[type="number"], select {
+    background: var(--page); border: 1px solid var(--line); border-radius: 6px; padding: .2rem .4rem;
+  }
+  input[type="number"] { width: 5.2rem; }
+  input.wide { width: 7.6rem; }
+  button {
+    background: var(--soft); border: 1px solid var(--accent); border-radius: 8px; padding: .35rem .9rem;
+    font-weight: 600; cursor: pointer;
+  }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #error { color: var(--alert); margin: 0; min-height: 1.4em; }
+  dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; margin: 0 0 1rem; align-items: end; }
+  @media (max-width: 30rem) { dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  dl div { display: grid; }
+  dt { color: var(--muted); font-size: .8rem; }
+  dd { margin: 0; font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  ol {
+    list-style: none; margin: .9rem 0 0; padding: 0; max-height: 30rem; overflow: auto;
+    font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  li { display: grid; grid-template-columns: 4.2rem 1.4rem minmax(0, 1fr); gap: .4rem; padding: .15rem 0; border-top: 1px solid var(--line); }
+  li span { overflow-wrap: anywhere; }
+  li time, li.info span { color: var(--muted); }
+  li b { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Scooter simulator</h1>
+  <span id="target">Loading…</span>
+  <span id="link" class="pill" role="status">…</span>
+  <button id="toggle-link" type="button" data-action="disconnect">Disconnect</button>
+</header>
+
+<main>
+  <div class="stack">
+    <section aria-labelledby="scooter-title">
+      <h2 id="scooter-title">Scooter</h2>
+      <div class="row" aria-live="polite">
+        <span id="status" class="pill">…</span>
+        <span id="seat" class="pill">Seat closed</span>
+        <span id="lights" class="pill">Lights off</span>
+      </div>
+      <div class="dash">
+        <div><b id="speed">0</b><small>km/h</small></div>
+        <div><b id="soc">0</b><small>% battery</small><meter id="soc-bar" min="0" max="100" low="15" high="40" optimum="90" value="0" aria-label="Battery charge"></meter></div>
+        <div><b id="range">0</b><small>km range</small></div>
+        <div><b id="odo">0</b><small>km odometer</small></div>
+      </div>
+      <p class="facts" id="facts">&nbsp;</p>
+
+      <fieldset>
+        <legend>Ride</legend>
+        <div class="row">
+          <label><input type="checkbox" data-control="power"> Power</label>
+          <label><input type="checkbox" data-control="sidestand"> Sidestand down</label>
+          <label><input type="checkbox" data-control="charging"> Charger plugged</label>
+          <label><input type="checkbox" data-control="hazard"> Hazard lights</label>
+          <label>Mode
+            <select data-control="drive_mode"><option>ECO</option><option>CITY</option><option>SPORT</option></select>
+          </label>
+        </div>
+        <label class="slider">Speed <input type="range" data-control="speed" min="0" max="120" step="1"> <output></output></label>
+        <label class="slider">Heading <input type="range" data-control="heading" min="0" max="358" step="2"> <output></output></label>
+        <label class="slider">Battery <input type="range" data-control="soc" min="0" max="100" step="1"> <output></output></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Temperatures <small>(°C)</small></legend>
+        <div class="row">
+          <label>Battery <input type="number" data-control="battery_temp" min="0" max="60" step="1"></label>
+          <label>Motor <input type="number" data-control="motor_temp" min="-30" max="150" step="1"></label>
+          <label>Inverter <input type="number" data-control="inverter_temp" min="-30" max="150" step="1"></label>
+          <label>Ambient <input type="number" data-control="ambient_temp" min="-30" max="60" step="1"></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Position and alarms</legend>
+        <div class="row">
+          <label>Latitude <input class="wide" type="number" data-control="latitude" min="-89" max="89" step="0.000001"></label>
+          <label>Longitude <input class="wide" type="number" data-control="longitude" min="-180" max="180" step="0.000001"></label>
+          <label>Odometer <input class="wide" type="number" data-control="odo" min="0" max="999999" step="1"></label>
+          <label><input type="checkbox" data-control="battery_in"> Battery inserted</label>
+          <label><input type="checkbox" data-control="movement_alarm"> Movement alarm</label>
+        </div>
+      </fieldset>
+      <p id="error" role="alert"></p>
+    </section>
+  </div>
+
+  <section aria-labelledby="link-title">
+    <h2 id="link-title">Link to the server</h2>
+    <dl>
+      <div><dt>Packets sent</dt><dd id="packets">0</dd></div>
+      <div><dt>Acknowledged</dt><dd id="acknowledged">0</dd></div>
+      <div><dt>Waiting</dt><dd id="waiting">0</dd></div>
+      <div><dt>Commands</dt><dd id="commands">0</dd></div>
+    </dl>
+    <button type="button" data-action="report">Send a report now</button>
+    <ol id="log" role="log" aria-label="Frames exchanged with the server"></ol>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const controls = [...document.querySelectorAll("[data-control]")];
+const units = { speed: " km/h", heading: "°", soc: " %" };
+const decimals = (el) => (el.step.split(".")[1] || "").length;
+const shown = (el) => el.value + (units[el.dataset.control] || "");
+let lastEntry = 0;
+
+async function call(body) {
+  const options = body && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  render(await (await fetch("api", options || {})).json());
+}
+
+function render(d) {
+  $("error").textContent = d.error || "";
+  if (d.error) return;
+  const s = d.state;
+  $("target").textContent = `IMEI ${d.imei} → ${d.server}`;
+  $("link").textContent = { online: "Online", connecting: "Connecting…" }[d.link] || (d.connect ? "Offline, retrying" : "Offline");
+  $("link").dataset.link = d.link;
+  $("toggle-link").textContent = d.connect ? "Disconnect" : "Connect";
+  $("toggle-link").dataset.action = d.connect ? "disconnect" : "connect";
+
+  for (const el of controls) {
+    // Leave alone what the user is changing right now.
+    if (Date.now() - (el.dataset.touched || 0) < 1500 || (el.type === "number" && el === document.activeElement)) continue;
+    const value = s[el.dataset.control];
+    if (el.type === "checkbox") el.checked = value;
+    else el.value = typeof value === "number" ? value.toFixed(decimals(el)) : value;
+    if (el.type === "range") el.nextElementSibling.textContent = shown(el);
+  }
+
+  $("status").textContent = s.status_name;
+  $("status").dataset.status = s.status;
+  $("seat").textContent = s.seat_open ? "Seat open" : "Seat closed";
+  $("seat").classList.toggle("lit", s.seat_open);
+  $("lights").textContent = s.flashing ? (s.beeping ? "Flashing and beeping" : "Flashing") : "Lights off";
+  $("lights").classList.toggle("lit", s.flashing);
+  $("lights").classList.toggle("blink", s.flashing);
+  $("speed").textContent = s.speed;
+  $("soc").textContent = Math.round(s.soc);
+  $("soc-bar").value = s.soc;
+  $("range").textContent = s.range;
+  $("odo").textContent = Math.floor(s.odo).toLocaleString("en");
+  $("facts").textContent = `${s.voltage.toFixed(1)} V · ${s.current.toFixed(1)} A · ${s.latitude.toFixed(5)}, ${s.longitude.toFixed(5)} · heading ${s.heading}°`;
+  for (const key of ["packets", "acknowledged", "waiting", "commands"]) $(key).textContent = d.counters[key];
+
+  const newest = d.log.length ? d.log[d.log.length - 1][0] : 0;
+  if (newest === lastEntry) return;
+  lastEntry = newest;
+  $("log").replaceChildren(...d.log.slice().reverse().map(([, time, kind, text]) => {
+    const item = document.createElement("li");
+    item.className = kind;
+    for (const [tag, content] of [["time", time], ["b", { tx: "TX", rx: "RX" }[kind] || ""], ["span", text]]) {
+      item.appendChild(document.createElement(tag)).textContent = content;  // never as HTML: it comes from the network
+    }
+    return item;
+  }));
+}
+
+for (const el of controls) {
+  el.addEventListener("input", () => {
+    el.dataset.touched = Date.now();
+    if (el.type === "range") el.nextElementSibling.textContent = shown(el);
+  });
+  el.addEventListener("change", () => {
+    const value = el.type === "checkbox" ? el.checked : el.tagName === "SELECT" ? el.value : Number(el.value);
+    call({ [el.dataset.control]: value }).catch(stopped);
+  });
+}
+for (const button of document.querySelectorAll("[data-action]")) {
+  button.addEventListener("click", () => call({ action: button.dataset.action }).catch(stopped));
+}
+function stopped() {
+  $("link").textContent = "Simulator stopped";
+  $("link").dataset.link = "stopped";
+}
+const poll = () => call().catch(stopped);
+poll();
+setInterval(poll, 1000);
+</script>
+</body>
+</html>
