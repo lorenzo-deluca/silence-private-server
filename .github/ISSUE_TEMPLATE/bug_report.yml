@@ -1,0 +1,38 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Privacy:** logs and configuration contain your IMEI, VIN and GPS positions. Replace them before pasting (for example `86xxxxxxxxxxxxx`), and never attach a raw serial capture: see CONTRIBUTING.md for how to anonymise it.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Server version
+      description: Printed at startup ("Silence-Server version")
+    validations:
+      required: true
+  - type: dropdown
+    id: scooter
+    attributes:
+      label: Scooter
+      options: [Silence S01, Silence S01+, Seat Mò, Other]
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Astra firmware
+      description: From the login line in the log, for example 7.0.61.35
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs, with IMEI, VIN and positions removed
+      render: text
