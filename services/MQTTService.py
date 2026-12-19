@@ -12,6 +12,7 @@ from helpers.constants import (
     TOPIC_COMMAND_RECEIVED,
     TOPIC_COMMAND_RESULT,
     TOPIC_SCOOTER_STATUS,
+    scooter_topic,
 )
 
 log = logging.getLogger(LOGGER_NAME)
@@ -66,7 +67,9 @@ class MQTTService:
         if len(cmd) > 0:
             try:
                 pub.sendMessage(
-                    TOPIC_COMMAND_RECEIVED, command=cmd, payload=message.payload.decode()
+                    scooter_topic(TOPIC_COMMAND_RECEIVED, self.imei),
+                    command=cmd,
+                    payload=message.payload.decode(),
                 )
             except Exception:
                 log.error(f"Invalid command received: {cmd}")
@@ -92,11 +95,10 @@ class MQTTService:
             self.client.reconnect_delay_set(min_delay=5, max_delay=60)
             self.client.connect_async(self.broker, self.port, 60)
 
-            log.debug(f"Pub/Sub on {TOPIC_SCOOTER_STATUS} for IMEI: {self.imei}")
-            pub.subscribe(self.publish_scooter_status, TOPIC_SCOOTER_STATUS)
-
-            log.debug(f"Pub/Sub on {TOPIC_COMMAND_RESULT} for IMEI: {self.imei}")
-            pub.subscribe(self.command_result, TOPIC_COMMAND_RESULT)
+            pub.subscribe(
+                self.publish_scooter_status, scooter_topic(TOPIC_SCOOTER_STATUS, self.imei)
+            )
+            pub.subscribe(self.command_result, scooter_topic(TOPIC_COMMAND_RESULT, self.imei))
 
             self.client.loop_start()
 

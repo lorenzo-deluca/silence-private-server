@@ -5,7 +5,7 @@ import time
 
 from pubsub import pub
 
-from helpers.constants import LOGGER_NAME, TOPIC_SOCKET
+from helpers.constants import LOGGER_NAME, TOPIC_SOCKET, scooter_topic
 
 log = logging.getLogger(LOGGER_NAME)
 
@@ -32,8 +32,7 @@ class DBService:
                             );""")
 
             self.DBcon.commit()
-            log.debug(f"Subscribing to {TOPIC_SOCKET} ({self.IMEI})")
-            pub.subscribe(self.receive_from_socket, TOPIC_SOCKET)
+            pub.subscribe(self.receive_from_socket, scooter_topic(TOPIC_SOCKET, self.IMEI))
 
         except Exception:
             log.exception("Exception in MQTTService start")

@@ -1,12 +1,59 @@
 import json
 import platform
-import time
-from concurrent.futures import ThreadPoolExecutor
+import signal
+import sys
+import threading
 
 from helpers.constants import VERSION
 from helpers.logger import setup_logger
 from services.MQTTService import MQTTService
 from services.SilenceServerService import SilenceServerService
+
+# Expected keys and types of configuration.json (bool keys also accept 0/1).
+CONFIGURATION_SCHEMA = {
+    "TCPServer": {
+        "BasePort": int,
+        "bridgeMode": (bool, int),
+        "silenceHOST": str,
+        "silencePORT": int,
+        "SaveToDB": (bool, int),
+        "keepAliveInterval": (int, float),
+        "BMScellVoltage_pooling_interval": (int, float),
+    },
+    "Logging": {"LogToFile": (bool, int), "LogLevel": (int, str), "Timezone": str},
+    "MQTT": {
+        "Enabled": (bool, int),
+        "MQTTbroker": str,
+        "MQTTport": int,
+        "MQTTuser": str,
+        "MQTTpass": str,
+        "TopicPrefix": str,
+    },
+}
+
+
+def load_configuration(path):
+    """Read the configuration and stop with a clear message if a key is missing or wrong."""
+    with open(path) as configuration_file:
+        configuration = json.load(configuration_file)
+
+    imei_list = configuration.get("IMEI_List")
+    if not isinstance(imei_list, list) or not imei_list:
+        raise SystemExit(f"{path}: IMEI_List must be a non-empty list of IMEIs")
+    if not all(isinstance(imei, str) and imei.isdigit() for imei in imei_list):
+        raise SystemExit(f"{path}: every IMEI in IMEI_List must be a string of digits")
+    for section, keys in CONFIGURATION_SCHEMA.items():
+        values = configuration.get(section)
+        if not isinstance(values, dict):
+            raise SystemExit(f"{path}: missing section {section}")
+        if section == "MQTT" and not values.get("Enabled"):
+            continue
+        for key, expected in keys.items():
+            if key not in values:
+                raise SystemExit(f"{path}: missing key {section}.{key}")
+            if not isinstance(values[key], expected):
+                raise SystemExit(f"{path}: wrong type for {section}.{key}")
+    return configuration
 
 
 def start_services_for_imei(configuration, imei, index, logger):
@@ -35,56 +82,41 @@ def start_services_for_imei(configuration, imei, index, logger):
 
 
 def main():
-    print("Silence-Server Main")
+    configuration = load_configuration("configuration.json")
+    print("Configuration loaded")
 
-    with open("configuration.json") as configurationFile:
-        configuration = json.load(configurationFile)
-        print("Configuration loaded")
-
-    # Creating and configuring logger
     logger = setup_logger(configuration["Logging"])
-    logger.debug("Logger configured")
 
-    # Starting services for each IMEI in separate threads
-    imei_list = configuration["IMEI_List"]  # List of IMEI from the configuration file
+    imei_list = configuration["IMEI_List"]
     logger.info(f"Starting services for IMEI list: {imei_list}")
-
-    servers_mqtt_services = []
-    with ThreadPoolExecutor(max_workers=len(imei_list)) as executor:
-        futures = []
-        for index, imei in enumerate(imei_list):
-            future = executor.submit(start_services_for_imei, configuration, imei, index, logger)
-            futures.append(future)
-
-        for future in futures:
-            servers_mqtt_services.append(future.result())
-
+    services = [
+        start_services_for_imei(configuration, imei, index, logger)
+        for index, imei in enumerate(imei_list)
+    ]
     logger.info("All Silence Servers and MQTT Services started...")
 
-    try:
-        while True:
-            time.sleep(0.1)
-    except KeyboardInterrupt:
-        print("KeyboardInterrupt in main, terminating...")
+    # docker stop sends SIGTERM, Ctrl+C sends SIGINT: both stop the services cleanly.
+    stopping = threading.Event()
+    signal.signal(signal.SIGTERM, lambda *_: stopping.set())
+    signal.signal(signal.SIGINT, lambda *_: stopping.set())
 
-        # Stopping all Server- und MQTT Services
-        for server, mqttService in servers_mqtt_services:
-            if server:
-                server.stop()
-            if mqttService:
-                mqttService.stop()
+    exit_code = 0
+    while not stopping.wait(5):
+        if not all(server.is_alive() for server, _ in services):
+            # Exit instead of running without a TCP server: the restart policy takes over.
+            logger.error("A TCP server stopped unexpectedly, exiting")
+            exit_code = 1
+            break
 
-        exit(0)
+    logger.info("Stopping services...")
+    for server, mqttService in services:
+        server.stop()
+        if mqttService:
+            mqttService.stop()
+    return exit_code
 
 
 if __name__ == "__main__":
     print(f"Python version: {platform.python_version()}")
     print(f"Silence-Server version: {VERSION}")
-
-    try:
-        print("Silence-Server - Main Start")
-        main()
-        print("Silence-Server - Main End")
-    except Exception as ex:
-        print("Silence-Server - Exception in main, restart...")
-        print(ex)
+    sys.exit(main())
