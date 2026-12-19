@@ -1,6 +1,6 @@
 # The Astra protocol
 
-What the Astra telematics module of the Silence S01 and Seat Mò sends, and what this server reads from it. Nobody published a specification: everything here was reverse-engineered by the community (see [Credits](#credits)) and checked against serial debug captures of a real module (firmware 7.0.61.35). Anonymised copies of those captures live in `tests/fixtures/` and run in CI.
+What the Astra telematics module of the Silence S01 and SEAT MÓ sends, and what this server reads from it. Nobody published a specification: everything here was reverse-engineered by the community (see [Credits](#credits)) and checked against serial debug captures of a real module (firmware 7.0.61.35). Anonymised copies of those captures live in `tests/fixtures/` and run in CI.
 
 Where the sources disagree, [Open questions](#open-questions) lists the conflict. Treat everything else as "known to work", not as "official".
 

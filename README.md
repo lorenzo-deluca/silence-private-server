@@ -6,9 +6,9 @@
 [![Sponsor](https://img.shields.io/static/v1?label=Sponsor&message=%E2%9D%A4&logo=GitHub&color=%23fe8e86)](https://github.com/sponsors/lorenzo-deluca)
 [![Buy me a coffee](https://img.shields.io/badge/support-buymeacoffee-222222.svg)](https://www.buymeacoffee.com/lorenzodeluca)
 
-A self-hosted replacement for the Silence/Seat cloud, for the Astra telematics module of **Silence S01** and **Seat Mò** electric scooters. Your scooter talks to your own server, its data lands on your MQTT broker and in Home Assistant, and you can still turn it on, open the seat or flash the lights.
+A self-hosted replacement for the Silence/Seat cloud, for the Astra telematics module of **Silence S01** and **SEAT MÓ** electric scooters. Your scooter talks to your own server, its data lands on your MQTT broker and in Home Assistant, and you can still turn it on, open the seat or flash the lights.
 
-Tested on Silence S01 Connected, Silence S01+ and Seat Mò.
+Tested on Silence S01 Connected, Silence S01+ and SEAT MÓ.
 
 > [!WARNING]
 > This project was built by analysing the traffic between the scooter and the Silence servers. It is not sponsored or supported by **Silence** or **Seat**. If you work there and would like to collaborate, write to [me@lorenzodeluca.dev](mailto:me@lorenzodeluca.dev?subject=[GitHub]Silence-Private-Server).
@@ -301,7 +301,7 @@ Report vulnerabilities privately, see [SECURITY.md](SECURITY.md).
 
 **Which cable do I need?** A null-modem RS-232 cable with an RS-232 to USB adapter: connect TX, RX and GND and open a serial terminal.
 
-**The app does not show the IMEI of my Seat Mò.** Start the server: the IMEI appears in the log at the first connection. The serial terminal shows it too.
+**The app does not show the IMEI of my SEAT MÓ.** Start the server: the IMEI appears in the log at the first connection. The serial terminal shows it too.
 
 **Can I go back to the Silence cloud?** Yes, set `$IPAD1,api.connectivity.silence.eco` and `$PORT1,38955` again. With `bridgeMode` on you never lose the official app in the first place.
 
