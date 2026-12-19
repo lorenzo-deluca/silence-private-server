@@ -239,6 +239,7 @@
             }
         ],
         "data_type": "numeric",
+        "signed": false,
         "divider": 1,
         "disable_when_off": false
     },

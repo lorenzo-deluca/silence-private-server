@@ -24,6 +24,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Expired commands are dropped instead of being sent late.
 - The TCP server limits connections and frame size, stops cleanly on SIGTERM and fails fast when its port is busy.
 - `LogLevel` applies to the console, and the configuration is no longer printed at startup.
+- A range of 128 km or more was published as a negative number.
 
 ### Security
 - Private vulnerability reporting enabled, see `SECURITY.md`.

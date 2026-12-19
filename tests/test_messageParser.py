@@ -721,3 +721,13 @@ def test_heading_is_read_unsigned_in_two_degree_steps(parser):
     parser.parse_message_from_scooter_protocol_Z(bytes(frame))
 
     assert parser.parameters["heading"]["value"] == 310
+
+
+def test_range_above_127_km_is_not_negative(parser):
+    frame = bytearray(94)
+    frame[0:4] = b"Z\x00\x5e\x01"
+    frame[64] = 133  # a full battery: a signed read would give -123 km
+
+    parser.parse_message_from_scooter_protocol_Z(bytes(frame))
+
+    assert parser.parameters["range"]["value"] == 133
