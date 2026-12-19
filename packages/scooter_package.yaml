@@ -352,6 +352,14 @@ mqtt:
       device:
         identifiers: "Silence Scooter Device"
 
+    - name: "Silence heading"
+      state_topic: "home/silence-server/YOUR_SCOOTER_IMEI/status/heading"
+      unit_of_measurement: "°"
+      icon: "mdi:compass-outline"
+      unique_id: "silence_scooter_heading"
+      device:
+        identifiers: "Silence Scooter Device"
+
     # Extended CAN sensors
     - name: "Drive Mode"
       state_topic: "home/silence-server/YOUR_SCOOTER_IMEI/status/driveMode"

@@ -23,7 +23,8 @@ CAPTURES = {
 # Lengths of the single-report packets the parser knows (Z_protocol_message_decode.json).
 KNOWN_LENGTHS = {94, 99, 200}
 # The module reads its sensors a moment before it builds the report.
-TOLERANCE = {"batterySOC": 1, "batteryVoltage": 1.0, "ambientTemp": 1}
+# Heading comes in 2-degree steps; the module prints a finer value, once 5.7 degrees apart.
+TOLERANCE = {"batterySOC": 1, "batteryVoltage": 1.0, "ambientTemp": 1, "heading": 6}
 
 
 def split_reports(packet: bytes) -> list[bytes]:

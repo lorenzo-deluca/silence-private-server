@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 - MQTT availability topic with a last will, retained status values and TLS to the broker.
 - Optional Home Assistant MQTT discovery (`HomeAssistantDiscovery`).
+- Heading (direction of travel, degrees from north) on `status/heading` ([#20](https://github.com/lorenzo-deluca/silence-private-server/issues/20)).
 - Multi-arch Docker image on `ghcr.io` and a GitHub release for every tag.
 - Configuration check at startup, with a message that names the wrong key.
 - Protocol notes in `docs/protocol.md`, a security policy and contribution guide.

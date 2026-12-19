@@ -28,6 +28,7 @@ SENSORS = {
     "astraBatterySOC": ("Telematics battery", "%", "battery", "measurement"),
     "latitude": ("Latitude", "°", None, None),
     "longitude": ("Longitude", "°", None, None),
+    "heading": ("Heading", "°", None, None),
     "VIN": ("VIN", None, None, None),
     "driveMode": ("Drive mode", None, None, None),
     "rangeByMode": ("Range in this mode", "km", "distance", "measurement"),
