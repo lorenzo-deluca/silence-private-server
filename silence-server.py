@@ -39,7 +39,7 @@ def main():
 
     with open("configuration.json") as configurationFile:
         configuration = json.load(configurationFile)
-        print(f"Configuration loaded: {configuration}")
+        print("Configuration loaded")
 
     # Creating and configuring logger
     logger = setup_logger(configuration["Logging"])

@@ -18,7 +18,7 @@ import services.CommandService as cs_mod
 from helpers.command import Command
 from services.CommandService import CommandService
 
-TEST_IMEI = "860873043967941"
+TEST_IMEI = "860000000000000"
 
 CMD_CONFIG = {"command": "$STMS\r\n", "maxretry": 3, "timeout": 60}
 
