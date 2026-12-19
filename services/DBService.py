@@ -1,14 +1,16 @@
+import logging
+import sqlite3
 import threading
 import time
-from helpers.constants import *
-import sqlite3
-import logging
+
 from pubsub import pub
+
+from helpers.constants import LOGGER_NAME, TOPIC_SOCKET
 
 log = logging.getLogger(LOGGER_NAME)
 
-class DBService:
 
+class DBService:
     def __init__(self, configuration, IMEI):
         super().__init__()
         log.debug(f"DBService init ({IMEI})")
@@ -19,15 +21,15 @@ class DBService:
         log.info(f"DBService Start ({self.IMEI})")
 
         try:
-            self.DBcon = sqlite3.connect('logs/silenceLOG.db', check_same_thread=False)
+            self.DBcon = sqlite3.connect("logs/silenceLOG.db", check_same_thread=False)
             self.cursor = self.DBcon.cursor()
-            self.cursor.execute('''CREATE TABLE IF NOT EXISTS "Messaggi" (
+            self.cursor.execute("""CREATE TABLE IF NOT EXISTS "Messaggi" (
                                 "id"	INTEGER NOT NULL,
                                 "mittente" TEXT NOT NULL,
                                 "time"	TEXT NOT NULL,
                                 "message"	BLOB,
                                 PRIMARY KEY("id" AUTOINCREMENT)
-                            );''')
+                            );""")
 
             self.DBcon.commit()
             log.debug(f"Subscribing to {TOPIC_SOCKET} ({self.IMEI})")
@@ -61,7 +63,10 @@ class DBService:
 
     def _scritturaDB(self, mittente, data):
         try:
-            self.cursor.execute(""" INSERT INTO "Messaggi" ("time", "mittente", "message") VALUES (datetime('now'), ?, ?)""" , (mittente,data))
+            self.cursor.execute(
+                """ INSERT INTO "Messaggi" ("time", "mittente", "message") VALUES (datetime('now'), ?, ?)""",
+                (mittente, data),
+            )
             self.DBcon.commit()
         except Exception:
             log.exception("Exception in _scritturaDB")

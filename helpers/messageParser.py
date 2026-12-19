@@ -1,4 +1,3 @@
-from helpers.constants import *
 import collections
 import hashlib
 import json
@@ -7,6 +6,8 @@ import os
 import time
 
 from pubsub import pub
+
+from helpers.constants import LOGGER_NAME, TOPIC_SCOOTER_STATUS
 
 log = logging.getLogger(LOGGER_NAME)
 
@@ -31,11 +32,10 @@ def _monotonic():
 
 
 class MessageParser:
-
     def __init__(self):
 
         self.scooter_off = True
-        self.off_statuses = [0,1,5]
+        self.off_statuses = [0, 1, 5]
 
         # Fingerprints of recently seen bundled frames, to drop the module's
         # unacknowledged re-sends (see parse_message_from_scooter_protocol_Z).
@@ -54,21 +54,25 @@ class MessageParser:
         self._odo_frozen_since = None
 
         # load message parsing configuration
-        with open(os.path.join(os.path.dirname(__file__), "Z_protocol_message_decode.json")) as message_configuration:
+        with open(
+            os.path.join(os.path.dirname(__file__), "Z_protocol_message_decode.json")
+        ) as message_configuration:
             self.message_decode = json.load(message_configuration)
 
         with open("scooter_status_definition.json") as status_definition:
             self.parameters = json.load(status_definition)
 
-        with open(os.path.join(os.path.dirname(__file__), "RCAN_definition.json")) as RCAN_message_configuration:
+        with open(
+            os.path.join(os.path.dirname(__file__), "RCAN_definition.json")
+        ) as RCAN_message_configuration:
             self.RCAN_message_configuration = json.load(RCAN_message_configuration)
 
         # Valid single-frame lengths derived from decode config — used to detect bundled frames.
         self._valid_z_lengths = {
-            l
+            length
             for p in self.message_decode.values()
             for mt in p["message_type"]
-            for l in mt["message_lenght"]
+            for length in mt["message_lenght"]
         }
 
         # Fields populated by extended CAN polling (_parse_extended_can).
@@ -76,10 +80,19 @@ class MessageParser:
         # don't see stale values (e.g. RPM=1341, driveMode=SPORT while
         # the scooter has been parked for hours).
         self._extended_can_keys = [
-            "driveMode", "driveReady", "sidestandDown", "warningLights",
-            "rangeByMode", "bmsFlags", "bmsCurrent",
-            "batteryNTC1", "batteryNTC2", "batteryNTC3",
-            "motorRPM", "motorPower", "busVoltage",
+            "driveMode",
+            "driveReady",
+            "sidestandDown",
+            "warningLights",
+            "rangeByMode",
+            "bmsFlags",
+            "bmsCurrent",
+            "batteryNTC1",
+            "batteryNTC2",
+            "batteryNTC3",
+            "motorRPM",
+            "motorPower",
+            "busVoltage",
         ]
 
     def parse_message_from_scooter_protocol_Z(self, data):
@@ -121,7 +134,9 @@ class MessageParser:
                         log.warning(
                             "Malformed bundled Z frame: %d payload bytes for %d "
                             "sub-frames (expected %d), dropping",
-                            len(payload), sub_count, sub_count * Z_SUB_SIZE,
+                            len(payload),
+                            sub_count,
+                            sub_count * Z_SUB_SIZE,
                         )
                         return
 
@@ -129,11 +144,12 @@ class MessageParser:
                     # unacknowledged bundle is re-sent for hours, and the
                     # module alternates between a handful of pending bundles,
                     # so remembering only the previous one lets them through.
-                    digest = hashlib.md5(bytes(payload)).hexdigest()
+                    digest = hashlib.md5(bytes(payload), usedforsecurity=False).hexdigest()
                     if digest in self._seen_bundle_digests:
                         log.info(
                             "Duplicate bundled Z frame re-sent by the module "
-                            "(%d sub-frames), ignoring", sub_count,
+                            "(%d sub-frames), ignoring",
+                            sub_count,
                         )
                         return
                     self._seen_bundle_digests.append(digest)
@@ -150,15 +166,21 @@ class MessageParser:
                     # (no kilometre lost) and publish a single reading that
                     # carries it with the CURRENT motion state — which, for
                     # a backlog, is by definition "not moving right now".
-                    subs = [payload[i * Z_SUB_SIZE:(i + 1) * Z_SUB_SIZE]
-                            for i in range(sub_count)]
+                    subs = [
+                        payload[i * Z_SUB_SIZE : (i + 1) * Z_SUB_SIZE] for i in range(sub_count)
+                    ]
                     log.info(
                         "Bundled Z frame: %d backlogged readings, replaying "
                         "odometer only (live motion state not inferred)",
                         sub_count,
                     )
-                    data = (bytes([0x5A]) + (Z_SUB_SIZE + 6).to_bytes(2, 'big')
-                            + bytes([1]) + bytes(subs[-1]) + bytes(2))
+                    data = (
+                        bytes([0x5A])
+                        + (Z_SUB_SIZE + 6).to_bytes(2, "big")
+                        + bytes([1])
+                        + bytes(subs[-1])
+                        + bytes(2)
+                    )
                     self._bundle_backlog = True
 
             try:
@@ -168,23 +190,40 @@ class MessageParser:
                     else:
                         for message_type in self.message_decode[parameter]["message_type"]:
                             try:
-                                if message_type["message_first_char"] == int(data[0]) and len(data) in message_type["message_lenght"]:
+                                if (
+                                    message_type["message_first_char"] == int(data[0])
+                                    and len(data) in message_type["message_lenght"]
+                                ):
                                     byte_start = message_type["message_byte_pos"][0]
-                                    byte_end = message_type["message_byte_pos"][1]+1
+                                    byte_end = message_type["message_byte_pos"][1] + 1
                                     value = data[byte_start:byte_end]
                                     if self.message_decode[parameter]["data_type"] == "boolean":
-                                        self.parameters[parameter]["value"] = int(value[0] & (1 << self.message_decode[parameter]["bit_pos"]) != 0)
+                                        self.parameters[parameter]["value"] = int(
+                                            value[0]
+                                            & (1 << self.message_decode[parameter]["bit_pos"])
+                                            != 0
+                                        )
                                     elif self.message_decode[parameter]["data_type"] == "numeric":
-                                        self.parameters[parameter]["value"] = int.from_bytes(value, byteorder='big',signed=True) / self.message_decode[parameter]["divider"]
-                                        if parameter == "status" and self.parameters[parameter]["value"] in self.off_statuses:
+                                        self.parameters[parameter]["value"] = (
+                                            int.from_bytes(value, byteorder="big", signed=True)
+                                            / self.message_decode[parameter]["divider"]
+                                        )
+                                        if (
+                                            parameter == "status"
+                                            and self.parameters[parameter]["value"]
+                                            in self.off_statuses
+                                        ):
                                             self.scooter_off = True
-                                        elif parameter == "status" and self.parameters[parameter]["value"] not in self.off_statuses:
+                                        elif (
+                                            parameter == "status"
+                                            and self.parameters[parameter]["value"]
+                                            not in self.off_statuses
+                                        ):
                                             self.scooter_off = False
                                     elif self.message_decode[parameter]["data_type"] == "text":
                                         self.parameters[parameter]["value"] = str(value.decode())
                             except Exception:
                                 log.exception(f"Exception in parsing parameter {parameter}")
-
 
                 # Backlogged bundle: the motion state it carries is historical.
                 # It is only trustworthy while the odometer keeps advancing —
@@ -221,13 +260,14 @@ class MessageParser:
                         self._odo_frozen_since = now
 
                     frozen_for = (
-                        now - self._odo_frozen_since
-                        if self._odo_frozen_since is not None else 0.0
+                        now - self._odo_frozen_since if self._odo_frozen_since is not None else 0.0
                     )
                     if frozen_for > FROZEN_ODO_GRACE_SECONDS:
                         log.info(
                             "Backlogged bundle with an odometer frozen for %.0f s (%s): "
-                            "reporting the scooter as stopped", frozen_for, odo_now,
+                            "reporting the scooter as stopped",
+                            frozen_for,
+                            odo_now,
                         )
                         for key, neutral in (("status", 0), ("speed", 0)):
                             if key in self.parameters:
@@ -240,7 +280,9 @@ class MessageParser:
                 if odo_val is not None and odo_val != "None":
                     try:
                         if float(odo_val) > 1000000 or float(odo_val) < 0:
-                            log.warning("Corrupt Z frame detected (odo=%s), skipping publish", odo_val)
+                            log.warning(
+                                "Corrupt Z frame detected (odo=%s), skipping publish", odo_val
+                            )
                             # Roll the cache back so the corrupt value cannot
                             # leak through a later publish.
                             self.parameters["odo"]["value"] = odo_prev
@@ -259,7 +301,7 @@ class MessageParser:
                             self.parameters[key]["value"] = "None"
 
                 log.debug(f"Message protocol Z parsed: {self.parameters}")
-                pub.sendMessage(TOPIC_SCOOTER_STATUS, scooter_status = self.parameters)
+                pub.sendMessage(TOPIC_SCOOTER_STATUS, scooter_status=self.parameters)
 
             except Exception:
                 log.exception(f"Exception in handling message protocol Z {data}")
@@ -281,7 +323,10 @@ class MessageParser:
                 updated_keys = set(self._parse_extended_can(data))
 
                 for parameter in self.RCAN_message_configuration:
-                    if data[:len(self.RCAN_message_configuration[parameter]["header"])] == self.RCAN_message_configuration[parameter]["header"]:
+                    if (
+                        data[: len(self.RCAN_message_configuration[parameter]["header"])]
+                        == self.RCAN_message_configuration[parameter]["header"]
+                    ):
                         byte_pos = self.RCAN_message_configuration[parameter]["message_byte_pos"]
                         positions = data.split(",")
                         combined_HEX = positions[byte_pos[1]] + positions[byte_pos[0]]
@@ -304,7 +349,7 @@ class MessageParser:
 
                 updated = {k: self.parameters[k] for k in updated_keys if k in self.parameters}
                 log.debug(f"Message protocol astra parsed, publishing {sorted(updated_keys)}")
-                pub.sendMessage(TOPIC_SCOOTER_STATUS, scooter_status = updated)
+                pub.sendMessage(TOPIC_SCOOTER_STATUS, scooter_status=updated)
 
             except Exception:
                 log.exception(f"Exception in handling message protocol astra {data}")

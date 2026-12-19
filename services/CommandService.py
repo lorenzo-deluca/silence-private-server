@@ -1,18 +1,24 @@
 import json
-import threading
-import time
 import logging
 import os
-from pubsub import pub
+import threading
+import time
 from queue import Queue
 
-from helpers.constants import *
+from pubsub import pub
+
 from helpers.command import Command
+from helpers.constants import (
+    LOGGER_NAME,
+    RAW_COMMAND_CODE,
+    TOPIC_COMMAND_RECEIVED,
+    TOPIC_COMMAND_RESULT,
+)
 
 log = logging.getLogger(LOGGER_NAME)
 
-class CommandService:
 
+class CommandService:
     def __init__(self, configuration, IMEI):
         super().__init__()
         log.debug(f"CommandService init ({IMEI})")
@@ -28,7 +34,7 @@ class CommandService:
                 self.commands_definition = json.load(commands_definition)
 
             # add default "RAW_COMMAND" command
-            self.commands_definition[RAW_COMMAND_CODE] = {'timeout': 10, 'retry' : 1, 'command': ''}
+            self.commands_definition[RAW_COMMAND_CODE] = {"timeout": 10, "retry": 1, "command": ""}
 
             log.debug(f"Subscribing to {TOPIC_COMMAND_RECEIVED} ({self.IMEI})")
             pub.subscribe(self.command_received, TOPIC_COMMAND_RECEIVED)
@@ -66,7 +72,9 @@ class CommandService:
         # verify command already in queue
         if any(item.Code == command for item in list(self.command_queue.queue)):
             log.error(f"Command already in queue: {command}")
-            pub.sendMessage(TOPIC_COMMAND_RESULT, command=command, result="Command already in queue")
+            pub.sendMessage(
+                TOPIC_COMMAND_RESULT, command=command, result="Command already in queue"
+            )
             return
 
         try:
@@ -83,23 +91,31 @@ class CommandService:
 
         except Exception as ex:
             log.exception("Exception in command_received")
-            raise ValueError(f"Command not configurated: {command}, error {ex}")
+            raise ValueError(f"Command not configurated: {command}, error {ex}") from ex
 
     def cleanup_queue(self):
         for item in list(self.command_queue.queue):
-            if (item.checkTimeout()):
+            if item.checkTimeout():
                 log.error(f"Command timeout reached: {item.to_json()} ({self.IMEI})")
-                #self.command_queue.task_done()
+                # self.command_queue.task_done()
                 self.command_queue.queue.remove(item)
-                pub.sendMessage(TOPIC_COMMAND_RESULT, command=item.Code, result=f"Command timeout reached, {item.to_json()} ({self.IMEI})")
+                pub.sendMessage(
+                    TOPIC_COMMAND_RESULT,
+                    command=item.Code,
+                    result=f"Command timeout reached, {item.to_json()} ({self.IMEI})",
+                )
 
     def get_next_command(self):
         while not self.command_queue.empty():
             next_command = self.command_queue.get()
-            if (next_command.checkTimeout()):
+            if next_command.checkTimeout():
                 log.error(f"Command timeout reached: {next_command.to_json()} ({self.IMEI})")
                 self.command_queue.task_done()
-                pub.sendMessage(TOPIC_COMMAND_RESULT, command=next_command.Code, result=f"Command timeout reached, {next_command.to_json()} ({self.IMEI})")
+                pub.sendMessage(
+                    TOPIC_COMMAND_RESULT,
+                    command=next_command.Code,
+                    result=f"Command timeout reached, {next_command.to_json()} ({self.IMEI})",
+                )
 
             return next_command
 
@@ -111,15 +127,23 @@ class CommandService:
     def command_executed(self, command, response):
         log.info(f"Command executed: {command.to_json()} ({self.IMEI})")
         self.command_queue.task_done()
-        pub.sendMessage(TOPIC_COMMAND_RESULT, command=command.Code, result=f"Response <{response.decode()}> from IMEI {self.IMEI}")
+        pub.sendMessage(
+            TOPIC_COMMAND_RESULT,
+            command=command.Code,
+            result=f"Response <{response.decode()}> from IMEI {self.IMEI}",
+        )
 
     def command_failed(self, command):
         log.error(f"Command failed: {command.to_json()} ({self.IMEI})")
         self.command_queue.task_done()
 
-        if (not command.retry()):
+        if not command.retry():
             log.error(f"Command retry limit reached: {command.to_json()} ({self.IMEI})")
-            pub.sendMessage(TOPIC_COMMAND_RESULT, command=command.Code, result=f"Command retry limit reached: {command.to_json()} ({self.IMEI})")
+            pub.sendMessage(
+                TOPIC_COMMAND_RESULT,
+                command=command.Code,
+                result=f"Command retry limit reached: {command.to_json()} ({self.IMEI})",
+            )
         else:
             log.info(f"Command retry: {command.to_json()} ({self.IMEI})")
             self.command_queue.put(command)

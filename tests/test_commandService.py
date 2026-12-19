@@ -11,12 +11,12 @@ cleanup_queue, get_next_command, command_executed, command_failed) and
 assert that no exception escapes and that results are published with the
 correct IMEI.
 """
+
 import pytest
 
+import services.CommandService as cs_mod
 from helpers.command import Command
 from services.CommandService import CommandService
-import services.CommandService as cs_mod
-
 
 TEST_IMEI = "860873043967941"
 
@@ -27,12 +27,12 @@ CMD_CONFIG = {"command": "$STMS\r\n", "maxretry": 3, "timeout": 60}
 # Fixtures
 # ---------------------------------------------------------------------------
 
+
 @pytest.fixture
 def published(monkeypatch):
     """Capture pub.sendMessage calls as (args, kwargs) tuples."""
     calls = []
-    monkeypatch.setattr(cs_mod.pub, "sendMessage",
-                        lambda *a, **kw: calls.append((a, kw)))
+    monkeypatch.setattr(cs_mod.pub, "sendMessage", lambda *a, **kw: calls.append((a, kw)))
     return calls
 
 
@@ -58,6 +58,7 @@ def make_queued_command(service, code="SYNC"):
 # command_received
 # ---------------------------------------------------------------------------
 
+
 def test_command_received_enqueues_without_nameerror(service, published):
     # Used to raise NameError on the "Command inserted in queue" log line.
     service.command_received("SYNC", "")
@@ -67,13 +68,13 @@ def test_command_received_enqueues_without_nameerror(service, published):
 def test_command_received_rejects_unknown_command(service, published):
     service.command_received("NOT_A_COMMAND", "")
     assert service.command_queue.qsize() == 0
-    assert any("Invalid command" in kw.get("result", "")
-               for _, kw in published)
+    assert any("Invalid command" in kw.get("result", "") for _, kw in published)
 
 
 # ---------------------------------------------------------------------------
 # command_executed / command_failed
 # ---------------------------------------------------------------------------
+
 
 def test_command_executed_publishes_result_with_imei(service, published):
     # Used to raise NameError while formatting the result message,
@@ -112,6 +113,7 @@ def test_command_failed_reports_retry_limit_with_imei(service, published):
 # Timeout paths (cleanup_queue / get_next_command)
 # ---------------------------------------------------------------------------
 
+
 def expired_command():
     cmd = Command("SYNC", CMD_CONFIG)
     cmd.TSInserted -= CMD_CONFIG["timeout"] + 10
@@ -124,8 +126,10 @@ def test_cleanup_queue_drops_expired_command(service, published):
     service.cleanup_queue()
 
     assert service.command_queue.qsize() == 0
-    assert any("timeout" in kw.get("result", "").lower() and TEST_IMEI in kw["result"]
-               for _, kw in published)
+    assert any(
+        "timeout" in kw.get("result", "").lower() and TEST_IMEI in kw["result"]
+        for _, kw in published
+    )
 
 
 def test_get_next_command_reports_expired_command(service, published):
@@ -137,8 +141,7 @@ def test_get_next_command_reports_expired_command(service, published):
     # caller re-checks the timeout), but the result must be published
     # without raising.
     assert cmd is not None
-    assert any("timeout" in kw.get("result", "").lower()
-               for _, kw in published)
+    assert any("timeout" in kw.get("result", "").lower() for _, kw in published)
 
 
 def test_get_next_command_empty_queue_returns_none(service):
