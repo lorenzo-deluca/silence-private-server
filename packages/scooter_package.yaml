@@ -338,7 +338,7 @@ mqtt:
       device:
         identifiers: "Silence Scooter Device"
 
-- name: "Silence latitude"
+    - name: "Silence latitude"
       state_topic: "home/silence-server/YOUR_SCOOTER_IMEI/status/latitude"
       unit_of_measurement: "°"
       unique_id: "silence_scooter_device_silence_latitude"
