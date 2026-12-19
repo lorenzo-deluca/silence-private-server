@@ -222,7 +222,7 @@ def test_astra_non_rcan_frame_does_not_raise(parser):
     # The $ASTRA login frame and other non-RCAN payloads should be accepted
     # silently (no field matches any header, no exception raised).
     parser.parse_message_from_scooter_protocol_astra(
-        b"$ASTRA;AT402;860873043967941;;7.0.61.35;Z;0\r\n"
+        b"$ASTRA;AT402;860000000000000;;7.0.61.35;Z;0\r\n"
     )
 
 
@@ -711,3 +711,23 @@ def test_stms_does_not_touch_status(parser, monkeypatch):
     assert parser.parameters["status"]["value"] == 4
     assert parser.scooter_off is False
     assert "status" not in calls[0]["scooter_status"]
+
+
+def test_heading_is_read_unsigned_in_two_degree_steps(parser):
+    frame = bytearray(94)
+    frame[0:4] = b"Z\x00\x5e\x01"
+    frame[37] = 155  # above 127: a signed read would give a negative angle
+
+    parser.parse_message_from_scooter_protocol_Z(bytes(frame))
+
+    assert parser.parameters["heading"]["value"] == 310
+
+
+def test_range_above_127_km_is_not_negative(parser):
+    frame = bytearray(94)
+    frame[0:4] = b"Z\x00\x5e\x01"
+    frame[64] = 133  # a full battery: a signed read would give -123 km
+
+    parser.parse_message_from_scooter_protocol_Z(bytes(frame))
+
+    assert parser.parameters["range"]["value"] == 133

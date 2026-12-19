@@ -11,11 +11,12 @@ select = ["E", "W", "F", "I", "B", "UP", "SIM", "C4", "PIE", "RUF", "PT", "S"]
 ignore = ["E501"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101"]
+"tests/**" = ["S101", "S603"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
+markers = ["e2e: needs an MQTT broker, see tests/test_e2e.py"]
 xfail_strict = true
 
 [tool.coverage.run]
@@ -24,11 +25,11 @@ source = ["."]
 omit = ["tests/*"]
 
 [tool.coverage.report]
-fail_under = 50
+fail_under = 65
 show_missing = true
 skip_covered = true
 
 [tool.mypy]
 python_version = "3.11"
-files = ["silence-server.py", "helpers", "services"]
+files = ["silence-server.py", "helpers", "services", "tools"]
 ignore_missing_imports = true

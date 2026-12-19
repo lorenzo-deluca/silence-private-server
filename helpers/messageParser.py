@@ -7,7 +7,7 @@ import time
 
 from pubsub import pub
 
-from helpers.constants import LOGGER_NAME, TOPIC_SCOOTER_STATUS
+from helpers.constants import LOGGER_NAME, TOPIC_SCOOTER_STATUS, scooter_topic
 
 log = logging.getLogger(LOGGER_NAME)
 
@@ -32,7 +32,8 @@ def _monotonic():
 
 
 class MessageParser:
-    def __init__(self):
+    def __init__(self, imei: str = ""):
+        self.status_topic = scooter_topic(TOPIC_SCOOTER_STATUS, imei)
 
         self.scooter_off = True
         self.off_statuses = [0, 1, 5]
@@ -41,7 +42,7 @@ class MessageParser:
         # unacknowledged re-sends (see parse_message_from_scooter_protocol_Z).
         # A bounded deque: the module cycles through its pending bundles for
         # hours, so a single-slot memory is not enough.
-        self._seen_bundle_digests = collections.deque(maxlen=64)
+        self._seen_bundle_digests: collections.deque[str] = collections.deque(maxlen=64)
 
         # Set while parsing a bundled (backlogged) frame, so the publish step
         # knows the motion state it carries is historical, not live.
@@ -59,7 +60,9 @@ class MessageParser:
         ) as message_configuration:
             self.message_decode = json.load(message_configuration)
 
-        with open("scooter_status_definition.json") as status_definition:
+        with open(
+            os.path.join(os.path.dirname(__file__), "..", "scooter_status_definition.json")
+        ) as status_definition:
             self.parameters = json.load(status_definition)
 
         with open(
@@ -205,7 +208,13 @@ class MessageParser:
                                         )
                                     elif self.message_decode[parameter]["data_type"] == "numeric":
                                         self.parameters[parameter]["value"] = (
-                                            int.from_bytes(value, byteorder="big", signed=True)
+                                            int.from_bytes(
+                                                value,
+                                                byteorder="big",
+                                                signed=self.message_decode[parameter].get(
+                                                    "signed", True
+                                                ),
+                                            )
                                             / self.message_decode[parameter]["divider"]
                                         )
                                         if (
@@ -301,7 +310,7 @@ class MessageParser:
                             self.parameters[key]["value"] = "None"
 
                 log.debug(f"Message protocol Z parsed: {self.parameters}")
-                pub.sendMessage(TOPIC_SCOOTER_STATUS, scooter_status=self.parameters)
+                pub.sendMessage(self.status_topic, scooter_status=self.parameters)
 
             except Exception:
                 log.exception(f"Exception in handling message protocol Z {data}")
@@ -349,7 +358,7 @@ class MessageParser:
 
                 updated = {k: self.parameters[k] for k in updated_keys if k in self.parameters}
                 log.debug(f"Message protocol astra parsed, publishing {sorted(updated_keys)}")
-                pub.sendMessage(TOPIC_SCOOTER_STATUS, scooter_status=updated)
+                pub.sendMessage(self.status_topic, scooter_status=updated)
 
             except Exception:
                 log.exception(f"Exception in handling message protocol astra {data}")
@@ -427,7 +436,7 @@ class MessageParser:
 
         updated = {k: self.parameters[k] for k in updated_keys if k in self.parameters}
         log.debug(f"Message $STMS parsed, publishing {sorted(updated_keys)}")
-        pub.sendMessage(TOPIC_SCOOTER_STATUS, scooter_status=updated)
+        pub.sendMessage(self.status_topic, scooter_status=updated)
 
     def _parse_extended_can(self, data):
         """Parse extended CAN data from $RCAN responses.

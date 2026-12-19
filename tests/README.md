@@ -6,16 +6,21 @@ when the scooter firmware or CAN layout changes.
 
 ## What is covered
 
-- Normal Z-frame parsing (94-byte and bundled frames)
-- Debundling of multi-record Z frames from the Astra AT402
-- Rejection of corrupt Z frames (garbage odometer values seen at shutdown)
-- Extended CAN parsing: `$RCAN,{280,300,182,181,189,371,381,391}`
-- Drive mode decoding (`OFF` / `ECO` / `SPORT` / `CITY`)
-- Signed-integer handling for motor power and BMS current (regen case)
-- Scooter-off behaviour: reset of extended CAN fields, `scooter_off` flag
-- Graceful handling of malformed input (no crashes on bad data)
+- `test_real_captures.py`: anonymised packets from a real scooter (`fixtures/`), replayed
+  against the parser and compared with the values the module itself printed. Known gaps
+  are strict `xfail` tests: they fail the build the day they start passing.
+- `test_messageParser.py`: hand-crafted frames for each decoding rule (bundles, corrupt
+  frames, extended CAN, `$STMS`, scooter off).
+- `test_services.py`, `test_commandService.py`, `test_ha_discovery.py`, `test_main.py`,
+  `test_logger.py`: TCP server, command queue, MQTT, configuration, logging and shutdown.
+- `test_anonymize_capture.py`: the tool that turns serial captures into fixtures.
+- `test_scooter_simulator.py`: the simulator of `tools/scooter_simulator.py` holds a whole
+  session with the real TCP server (login, commands, CAN reads, a ride, a lost link), also
+  in bridge mode with a stand-in for the Silence cloud.
+- `test_e2e.py`: a fake scooter replays a capture through the real server and a real MQTT
+  broker, then receives a command sent over MQTT.
 
-43 tests run in well under a second.
+The whole suite runs in about 15 seconds.
 
 ## How to run
 
@@ -24,6 +29,13 @@ From the repo root:
 ```bash
 pip install -r requirements-dev.txt
 pytest --cov
+```
+
+The end-to-end test runs only when a broker is available:
+
+```bash
+docker run -d -p 1883:1883 eclipse-mosquitto:2 mosquitto -c /mosquitto-no-auth.conf
+MQTT_TEST_BROKER=127.0.0.1:1883 pytest -m e2e
 ```
 
 Tests are also run automatically on every push and pull request via

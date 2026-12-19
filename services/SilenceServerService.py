@@ -2,16 +2,21 @@ import logging
 import socket
 import threading
 import time
-from _thread import start_new_thread
 
 from pubsub import pub
 
-from helpers.constants import LOGGER_NAME, TOPIC_SOCKET
+from helpers.constants import LOGGER_NAME, TOPIC_SOCKET, scooter_topic
 from helpers.messageParser import MessageParser
 from services.CommandService import CommandService
 from services.DBService import DBService
 
 log = logging.getLogger(LOGGER_NAME)
+
+# The port is open to the Internet: bound what a client can make the server hold.
+MAX_CONNECTIONS = 16
+MAX_TEXT_FRAME_BYTES = 1024  # "$..." lines; the longest, $STMS, is about 150 bytes
+MIN_Z_FRAME_BYTES = 6  # header (4) and CRC (2)
+MAX_FRAME_SECONDS = 30
 
 
 class SilenceServerService(threading.Thread):
@@ -37,8 +42,10 @@ class SilenceServerService(threading.Thread):
 
         self.BMScellVoltage_pooling_interval = configuration["BMScellVoltage_pooling_interval"]
 
-        self.parser = MessageParser()
+        self.parser = MessageParser(IMEI)
+        self._connection_slots = threading.BoundedSemaphore(MAX_CONNECTIONS)
 
+        self.dbService = None
         if configuration["SaveToDB"]:
             log.info(f"Starting DBService for IMEI: {self.IMEI}")
             self.dbService = DBService(configuration, IMEI)
@@ -47,9 +54,15 @@ class SilenceServerService(threading.Thread):
         self.commandService = CommandService(configuration, IMEI)
         self.commandService.start()
 
+    def start(self):
+        # Bind here, not in run(), so that a busy port stops the startup.
+        self._server_socket = socket.create_server(("", self.serverPORT))
+        self._server_socket.settimeout(1)
+        super().start()
+
     def stop(self):
         self._stop_event.set()
-
+        self.commandService.stop()
         if self.dbService:
             self.dbService.stop()
 
@@ -57,6 +70,7 @@ class SilenceServerService(threading.Thread):
 
         def listenerClient(scooterSocket):
             did_increment_count = False
+            silenceClientSocket = None
 
             try:
                 # Once connected verify the login
@@ -172,6 +186,8 @@ class SilenceServerService(threading.Thread):
                     # Checking if we have any command to send to the scooter
                     while self.commandService.commands_to_execute():
                         command = self.commandService.get_next_command()
+                        if command is None:  # the remaining ones had expired
+                            break
                         log.info(f"command to execute: {command.Code}")
                         try:
                             log.info(f"Sending command to scooter: {command.get_command()}")
@@ -246,6 +262,8 @@ class SilenceServerService(threading.Thread):
 
                     if self.newConnectionEvent.is_set():  # A new login arrived; yield our slot.
                         raise Exception("new connection detected, closing the old one")
+                    if self._stop_event.is_set():
+                        raise Exception("server stopping, closing the connection")
 
             except Exception:
                 log.exception("Exception on listener")
@@ -255,42 +273,38 @@ class SilenceServerService(threading.Thread):
                 except Exception:
                     log.error("socket scooter already close")
 
-                try:
-                    silenceClientSocket.close()
-                except Exception:
-                    log.error("socket silence server already close")
+                if silenceClientSocket is not None:
+                    try:
+                        silenceClientSocket.close()
+                    except Exception:
+                        log.error("socket silence server already close")
 
                 if did_increment_count:
                     with self.connectionLock:
                         self.connectionCount = max(0, self.connectionCount - 1)
                 log.info("closing thread, connected clients: " + str(self.connectionCount))
+            finally:
+                self._connection_slots.release()
 
         # ------------------------------------- LISTENING TO INCOMING CONNECTIONS ---------------------------------------
-        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)  # configure socket
-        s.bind(("", self.serverPORT))  # Restrict connections to our host only
-        s.settimeout(60)
-
-        log.info(f"socket created on port {self.serverPORT}")
-
-        while 1:  # loop to recreate listening socket on disconnect
-            try:  # attempting to connect
-                s.listen()
-                log.info("waiting for clients")
-                while 1:
-                    try:
-                        conn, addr = s.accept()
-                        log.info("client " + str(addr) + " connected")
-                        start_new_thread(listenerClient, (conn,))
-                        log.info("client connnected: " + str(self.connectionCount))
-                        time.sleep(0.01)
-                    except Exception:
-                        time.sleep(0.01)
-                        continue
-
-            except Exception:
-                log.exception("connection Exception on listener")
-                time.sleep(0.1)
-                s.close()
+        log.info(f"socket created on port {self.serverPORT}, waiting for clients")
+        with self._server_socket as server_socket:
+            while not self._stop_event.is_set():
+                try:
+                    conn, addr = server_socket.accept()
+                except TimeoutError:
+                    continue
+                except OSError:
+                    log.exception("connection Exception on listener")
+                    time.sleep(1)
+                    continue
+                if not self._connection_slots.acquire(blocking=False):
+                    log.warning(f"{MAX_CONNECTIONS} connections already open, refusing {addr}")
+                    conn.close()
+                    continue
+                log.info(f"client {addr} connected")
+                threading.Thread(target=listenerClient, args=(conn,), daemon=True).start()
+        log.info(f"server on port {self.serverPORT} stopped")
 
     def _telegramReceiver(
         self, scooterSocket, primoTimeout, secondoTimeout, receiverName, firstFrame=False
@@ -299,7 +313,9 @@ class SilenceServerService(threading.Thread):
         def _messageReceived(messages, data, protocol):
             messages.append({"protocol": protocol, "data": data})
             log.info(f"receive data {data}")
-            pub.sendMessage(TOPIC_SOCKET, receiver=receiverName, data=data)
+            pub.sendMessage(
+                scooter_topic(TOPIC_SOCKET, self.IMEI), receiver=receiverName, data=data
+            )
 
         scooterSocket.settimeout(primoTimeout)
         messages = []
@@ -320,8 +336,12 @@ class SilenceServerService(threading.Thread):
                     protocol = "Z"
                 elif int(data[-1]) == 6:  # ACK message
                     _messageReceived(messages, data, "ACK")
+                    # Like any other frame: without this the login ACK of the Silence
+                    # cloud reached the scooter only after the 10 s login timeout.
+                    scooterSocket.settimeout(secondoTimeout)
                     continue
                 scooterSocket.settimeout(secondoTimeout)
+                deadline = time.monotonic() + MAX_FRAME_SECONDS
                 while 1:
                     byte = scooterSocket.recv(1)
                     if not byte:  # recv() returned b'': peer closed mid-frame (EOF)
@@ -330,6 +350,18 @@ class SilenceServerService(threading.Thread):
                         )
                         return messages, 1
                     data += byte
+                    # Z frames are bounded by their own 16-bit length field.
+                    too_short_z = (
+                        protocol == "Z"
+                        and len(data) == 3
+                        and int.from_bytes(data[1:3], "big") < MIN_Z_FRAME_BYTES
+                    )
+                    too_long = protocol != "Z" and len(data) > MAX_TEXT_FRAME_BYTES
+                    if too_short_z or too_long or time.monotonic() > deadline:
+                        log.warning(
+                            f"dropping oversized or endless telegram ({len(data)} bytes, protocol='{protocol or 'none'}') on receiver {receiverName}, closing"
+                        )
+                        return messages, 1
                     astra_end = protocol == "Astra" and data[-2:] == b"\r\n"
                     z_end = (
                         protocol == "Z"

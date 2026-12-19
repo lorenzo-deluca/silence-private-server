@@ -1,7 +1,7 @@
 {
     "IMEI_List": [
-        "my_imei-1",
-        "my_imei-2"
+        "000000000000000",
+        "000000000000001"
     ],
 
     "TCPServer":{
@@ -24,6 +24,8 @@
         "MQTTport" : 1883,
         "MQTTuser" : "",
         "MQTTpass" : "",
+        "TLS": false,
+        "HomeAssistantDiscovery": false,
         "TopicPrefix": "home/silence-server"
     }
 }

@@ -18,7 +18,7 @@ import services.CommandService as cs_mod
 from helpers.command import Command
 from services.CommandService import CommandService
 
-TEST_IMEI = "860873043967941"
+TEST_IMEI = "860000000000000"
 
 CMD_CONFIG = {"command": "$STMS\r\n", "maxretry": 3, "timeout": 60}
 
@@ -137,11 +137,17 @@ def test_get_next_command_reports_expired_command(service, published):
 
     cmd = service.get_next_command()
 
-    # Current behaviour: the expired command is still returned (the
-    # caller re-checks the timeout), but the result must be published
-    # without raising.
-    assert cmd is not None
+    # An expired command is reported and never sent to the scooter.
+    assert cmd is None
     assert any("timeout" in kw.get("result", "").lower() for _, kw in published)
+
+
+def test_get_next_command_skips_expired_and_returns_the_next_one(service, published):
+    service.command_queue.put(expired_command())
+    fresh = Command("SYNC", CMD_CONFIG)
+    service.command_queue.put(fresh)
+
+    assert service.get_next_command() is fresh
 
 
 def test_get_next_command_empty_queue_returns_none(service):

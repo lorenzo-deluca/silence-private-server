@@ -11,10 +11,15 @@ These tests validate:
 No network, no broker: sockets are faked, MQTT connects asynchronously.
 """
 
+import socket
 import time
+from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 import pytest
 
+import services.SilenceServerService as sss
+from helpers.messageParser import MessageParser
 from services.CommandService import CommandService
 from services.MQTTService import MQTTService
 from services.SilenceServerService import SilenceServerService
@@ -52,9 +57,9 @@ class FakeSocket:
 
 
 def _receive(fake_socket, first_frame=True, receiver="A"):
-    # _telegramReceiver does not use `self`, call it unbound
+    # _telegramReceiver only needs the IMEI from `self`
     return SilenceServerService._telegramReceiver(
-        None, fake_socket, 0.2, 0.2, receiver, first_frame
+        SimpleNamespace(IMEI="868000000000000"), fake_socket, 0.2, 0.2, receiver, first_frame
     )
 
 
@@ -198,13 +203,12 @@ def test_command_failed_retry_limit_without_nameerror(command_service):
     assert command_service.command_queue.qsize() == 0
 
 
-def test_get_next_command_timeout_without_nameerror(command_service):
+def test_get_next_command_skips_expired_command(command_service):
     command_service.command_received("POLL", "")
-    expired = command_service.command_queue.queue[0]
-    expired.TSInserted = time.time() - 999
-    # Pre-fix the timeout log raised NameError.
-    command = command_service.get_next_command()
-    assert command is expired
+    command_service.command_queue.queue[0].TSInserted = time.time() - 999
+    # An expired command used to be sent anyway, then task_done() raised.
+    assert command_service.get_next_command() is None
+    assert command_service.command_queue.unfinished_tasks == 0
 
 
 def test_cleanup_queue_timeout_without_nameerror(command_service):
@@ -236,3 +240,154 @@ def test_mqtt_start_does_not_raise_with_broker_down():
         assert service.client.on_disconnect is not None
     finally:
         service.stop()
+
+
+# ---------------------------------------------------------------------------
+# Several scooters: each one only sees its own commands and status
+# ---------------------------------------------------------------------------
+
+MQTT_CONFIG = {
+    "MQTTbroker": "127.0.0.1",
+    "MQTTport": 1,  # nothing listens here
+    "MQTTuser": "",
+    "MQTTpass": "",
+    "TopicPrefix": "silence-scooter",
+}
+
+
+def test_scooters_do_not_receive_each_others_commands_or_status(monkeypatch):
+    a, b = "860000000000001", "860000000000002"
+    commands = {imei: CommandService({}, imei) for imei in (a, b)}
+    mqtt = {imei: MQTTService(MQTT_CONFIG, imei) for imei in (a, b)}
+    published = {a: [], b: []}
+    for imei in (a, b):
+        commands[imei].start()
+        monkeypatch.setattr(
+            mqtt[imei], "publish", lambda topic, *_, imei=imei, **__: published[imei].append(topic)
+        )
+        mqtt[imei].start()
+    try:
+        command = SimpleNamespace(
+            topic=f"silence-scooter/{a}/command/POLL", payload=b"", retain=False
+        )
+        mqtt[a].on_message(None, None, command)
+        frame = bytearray(94)
+        frame[0], frame[2], frame[3], frame[82] = 0x5A, 94, 1, 4
+        MessageParser(a).parse_message_from_scooter_protocol_Z(bytes(frame))
+
+        assert commands[a].command_queue.qsize() == 1
+        assert commands[b].command_queue.qsize() == 0
+        assert published[a]
+        assert published[b] == []
+    finally:
+        for service in (*commands.values(), *mqtt.values()):
+            service.stop()
+
+
+# ---------------------------------------------------------------------------
+# TCP server lifecycle and limits
+# ---------------------------------------------------------------------------
+
+SERVER_CONFIG = {
+    "silenceHOST": "",
+    "silencePORT": 0,
+    "bridgeMode": False,
+    "SaveToDB": False,
+    "keepAliveInterval": 0,
+    "BMScellVoltage_pooling_interval": 0,
+}
+
+
+def test_server_stops_cleanly():
+    server = SilenceServerService({**SERVER_CONFIG, "serverPORT": 0}, "860000000000003")
+    server.start()
+    server.stop()  # used to raise AttributeError without SaveToDB
+    server.join(timeout=5)
+    assert not server.is_alive()
+
+
+def test_busy_port_fails_at_startup():
+    with socket.create_server(("", 0)) as busy:
+        port = busy.getsockname()[1]
+        server = SilenceServerService({**SERVER_CONFIG, "serverPORT": port}, "860000000000004")
+        with pytest.raises(OSError, match="Address already in use"):
+            server.start()
+    server.commandService.stop()
+
+
+def test_telegram_receiver_drops_endless_text_frame():
+    fake = FakeSocket([b"$"] + [b"A"] * 2000, max_recv_calls=5000)
+    _messages, crashed = _receive(fake)
+    assert crashed == 1
+    assert fake.recv_calls == sss.MAX_TEXT_FRAME_BYTES + 1
+
+
+def test_telegram_receiver_rejects_z_frame_with_impossible_length():
+    # A declared length below the header size can never be reached.
+    fake = FakeSocket([b"Z", b"\x00", b"\x00"] + [b"\x00"] * 100)
+    _messages, crashed = _receive(fake)
+    assert crashed == 1
+    assert fake.recv_calls == 3
+
+
+def test_telegram_receiver_gives_up_on_frames_that_drip_forever(monkeypatch):
+    monkeypatch.setattr(sss, "MAX_FRAME_SECONDS", -1)
+    fake = FakeSocket([b"$", b"A", b"B", b"C"])
+    _messages, crashed = _receive(fake)
+    assert crashed == 1
+    assert fake.recv_calls == 2
+
+
+# ---------------------------------------------------------------------------
+# MQTT: availability, retained state, TLS
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def mqtt_service():
+    service = MQTTService({**MQTT_CONFIG, "MQTTuser": "user"}, "860000000000005")
+    service.client = MagicMock()
+    return service
+
+
+def test_mqtt_announces_availability_and_its_last_will(mqtt_service):
+    mqtt_service.start()
+    topic = "silence-scooter/860000000000005/availability"
+    mqtt_service.client.will_set.assert_called_once_with(topic, "offline", qos=1, retain=True)
+    mqtt_service.client.tls_set.assert_not_called()
+
+    mqtt_service.on_connect(
+        mqtt_service.client, None, None, SimpleNamespace(is_failure=False), None
+    )
+    mqtt_service.client.publish.assert_called_with(topic, "online", qos=1, retain=True)
+
+    mqtt_service.client.is_connected.return_value = True
+    mqtt_service.stop()
+    mqtt_service.client.publish.assert_called_with(topic, "offline", qos=1, retain=True)
+    mqtt_service.client.disconnect.assert_called_once()
+
+
+def test_mqtt_uses_tls_when_configured():
+    service = MQTTService({**MQTT_CONFIG, "TLS": True, "CACerts": "/ca.pem"}, "860000000000006")
+    service.client = MagicMock()
+    service.start()
+    service.client.tls_set.assert_called_once_with(ca_certs="/ca.pem")
+
+
+def test_mqtt_status_is_retained(mqtt_service):
+    mqtt_service.publish_scooter_status({"odo": {"value": 12499.0, "MQTT_topic": "odo"}})
+    mqtt_service.client.publish.assert_any_call(
+        "silence-scooter/860000000000005/status/odo", 12499.0, qos=0, retain=True
+    )
+
+
+def test_mqtt_ignores_retained_commands(mqtt_service, monkeypatch):
+    received = []
+    monkeypatch.setattr(
+        "services.MQTTService.pub.sendMessage", lambda *a, **kw: received.append(kw)
+    )
+    topic = "silence-scooter/860000000000005/command/TURN_ON_SCOOTER"
+    mqtt_service.on_message(None, None, SimpleNamespace(topic=topic, payload=b"", retain=True))
+    assert received == []
+    mqtt_service.on_message(None, None, SimpleNamespace(topic=topic, payload=b"", retain=False))
+    assert received == [{"command": "TURN_ON_SCOOTER", "payload": ""}]

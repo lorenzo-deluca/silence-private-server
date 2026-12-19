@@ -76,6 +76,19 @@
         "divider": 1000000,
         "disable_when_off": false
     },
+    "heading": {
+        "message_type": [
+            {
+                "message_first_char": 90,
+                "message_lenght": [94,99,200],
+                "message_byte_pos": [37,37]
+            }
+        ],
+        "data_type": "numeric",
+        "signed": false,
+        "divider": 0.5,
+        "disable_when_off": false
+    },
     "batterySOC": {
         "message_type": [
             {
@@ -226,6 +239,7 @@
             }
         ],
         "data_type": "numeric",
+        "signed": false,
         "divider": 1,
         "disable_when_off": false
     },
