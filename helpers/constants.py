@@ -1,7 +1,10 @@
 # constant.py
+import os
+
 LOGGER_NAME = "Silence-Server-Logger"
 
-VERSION = "2024.5.21"
+# Set from the git tag when the image is built (see Dockerfile and release workflow).
+VERSION = os.environ.get("SILENCE_SERVER_VERSION", "dev")
 
 # internal pub/sub topics
 TOPIC_SOCKET = "socket"
