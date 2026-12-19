@@ -14,6 +14,7 @@ No network, no broker: sockets are faked, MQTT connects asynchronously.
 import socket
 import time
 from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -262,11 +263,13 @@ def test_scooters_do_not_receive_each_others_commands_or_status(monkeypatch):
     for imei in (a, b):
         commands[imei].start()
         monkeypatch.setattr(
-            mqtt[imei], "publish", lambda topic, value, imei=imei: published[imei].append(topic)
+            mqtt[imei], "publish", lambda topic, *_, imei=imei, **__: published[imei].append(topic)
         )
         mqtt[imei].start()
     try:
-        command = SimpleNamespace(topic=f"silence-scooter/{a}/command/POLL", payload=b"")
+        command = SimpleNamespace(
+            topic=f"silence-scooter/{a}/command/POLL", payload=b"", retain=False
+        )
         mqtt[a].on_message(None, None, command)
         frame = bytearray(94)
         frame[0], frame[2], frame[3], frame[82] = 0x5A, 94, 1, 4
@@ -333,3 +336,58 @@ def test_telegram_receiver_gives_up_on_frames_that_drip_forever(monkeypatch):
     _messages, crashed = _receive(fake)
     assert crashed == 1
     assert fake.recv_calls == 2
+
+
+# ---------------------------------------------------------------------------
+# MQTT: availability, retained state, TLS
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def mqtt_service():
+    service = MQTTService({**MQTT_CONFIG, "MQTTuser": "user"}, "860000000000005")
+    service.client = MagicMock()
+    return service
+
+
+def test_mqtt_announces_availability_and_its_last_will(mqtt_service):
+    mqtt_service.start()
+    topic = "silence-scooter/860000000000005/availability"
+    mqtt_service.client.will_set.assert_called_once_with(topic, "offline", qos=1, retain=True)
+    mqtt_service.client.tls_set.assert_not_called()
+
+    mqtt_service.on_connect(
+        mqtt_service.client, None, None, SimpleNamespace(is_failure=False), None
+    )
+    mqtt_service.client.publish.assert_called_with(topic, "online", qos=1, retain=True)
+
+    mqtt_service.client.is_connected.return_value = True
+    mqtt_service.stop()
+    mqtt_service.client.publish.assert_called_with(topic, "offline", qos=1, retain=True)
+    mqtt_service.client.disconnect.assert_called_once()
+
+
+def test_mqtt_uses_tls_when_configured():
+    service = MQTTService({**MQTT_CONFIG, "TLS": True, "CACerts": "/ca.pem"}, "860000000000006")
+    service.client = MagicMock()
+    service.start()
+    service.client.tls_set.assert_called_once_with(ca_certs="/ca.pem")
+
+
+def test_mqtt_status_is_retained(mqtt_service):
+    mqtt_service.publish_scooter_status({"odo": {"value": 12499.0, "MQTT_topic": "odo"}})
+    mqtt_service.client.publish.assert_any_call(
+        "silence-scooter/860000000000005/status/odo", 12499.0, qos=0, retain=True
+    )
+
+
+def test_mqtt_ignores_retained_commands(mqtt_service, monkeypatch):
+    received = []
+    monkeypatch.setattr(
+        "services.MQTTService.pub.sendMessage", lambda *a, **kw: received.append(kw)
+    )
+    topic = "silence-scooter/860000000000005/command/TURN_ON_SCOOTER"
+    mqtt_service.on_message(None, None, SimpleNamespace(topic=topic, payload=b"", retain=True))
+    assert received == []
+    mqtt_service.on_message(None, None, SimpleNamespace(topic=topic, payload=b"", retain=False))
+    assert received == [{"command": "TURN_ON_SCOOTER", "payload": ""}]

@@ -19,6 +19,7 @@ def scooter_topic(topic: str, imei: str) -> str:
 MQTT_STATUS = "status"
 MQTT_COMMAND = "command"
 MQTT_RESULT = "result"
+MQTT_AVAILABILITY = "availability"
 
 # RAW_COMMAND
 RAW_COMMAND_CODE = "RAW_COMMAND"
