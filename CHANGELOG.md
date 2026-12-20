@@ -21,6 +21,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Python 3.11 or newer is required.
 
 ### Fixed
+- A `configuration.json` from before multi-scooter support (`IMEI`, `TCPServer.serverPORT`, no `Logging.Timezone`) loads again.
 - `packages/scooter_package.yaml` did not load because of a wrong indentation.
 - Expired commands are dropped instead of being sent late.
 - The TCP server limits connections and frame size, stops cleanly on SIGTERM and fails fast when its port is busy.
