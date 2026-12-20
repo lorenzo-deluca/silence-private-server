@@ -94,19 +94,24 @@ jobs:
       - run: docker build --build-arg VERSION=ci -t silence-server:ci .
       - name: Start the container, connect, stop it with SIGTERM
         run: |
-          jq '.IMEI_List = ["860000000000000"] | .TCPServer.bridgeMode = false | .MQTT.Enabled = false' \
-            configuration.template.json > ci-configuration.json
+          jq '.IMEI_List = ["860000000000000"] | .TCPServer.bridgeMode = false | .MQTT.Enabled = false
+            | .Logging.LogToFile = true' configuration.template.json > ci-configuration.json
+          # A logs/ volume as images up to v2026.12.20 left it: written by root.
+          sudo mkdir ci-logs && sudo touch ci-logs/silence-server.log
           docker run -d --name smoke -p 38955:38955 \
-            -v "$PWD/ci-configuration.json:/app/configuration.json:ro" silence-server:ci
+            -v "$PWD/ci-configuration.json:/app/configuration.json:ro" \
+            -v "$PWD/ci-logs:/app/logs" silence-server:ci
           # Docker's port proxy accepts connections at once: wait for the server's own log.
           for _ in $(seq 30); do docker logs smoke 2>&1 | grep -q "Services started" && break; sleep 1; done
           sleep 1
           (: > /dev/tcp/127.0.0.1/38955)
           for _ in $(seq 10); do docker logs smoke 2>&1 | grep -q "connected" && break; sleep 1; done
           docker logs smoke 2>&1 | grep -q "connected"
+          test "$(docker exec smoke python -c 'import os; print(os.stat("/proc/1").st_uid)')" = 1000
           docker stop -t 20 smoke
           docker logs smoke
           test "$(docker inspect -f '{{.State.ExitCode}}' smoke)" = 0
+          grep -q "connected" ci-logs/silence-server.log
 
   # Single required check for branch protection: it keeps working when jobs
   # or matrix entries change. A skipped job would count as passed, hence always().

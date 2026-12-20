@@ -64,7 +64,7 @@ You need a host that runs 24/7, Docker, and an MQTT broker.
      ghcr.io/lorenzo-deluca/silence-private-server:latest
    ```
 
-   The image is published for amd64, arm64 and arm/v7 (Raspberry Pi). It runs as an unprivileged user (UID 1000): if you enable `LogToFile` or `SaveToDB` and mount `/app/logs`, make the folder writable by that user.
+   The image is published for amd64, arm64 and arm/v7 (Raspberry Pi). The server runs as an unprivileged user (UID 1000). If you mount `/app/logs` for `LogToFile` or `SaveToDB`, the container gives that folder to this user at start, files left by older images included. With `--user` it does not: make the folder writable by the user you choose.
 
 4. Forward TCP port 38955 of your router to the host, then [configure the Astra module](#configure-the-astra-module).
 
