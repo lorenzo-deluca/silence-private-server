@@ -51,6 +51,17 @@ def test_mqtt_settings_are_not_needed_when_mqtt_is_disabled(tmp_path):
     main_module.load_configuration(write_configuration(tmp_path, configuration))
 
 
+def test_configuration_from_before_multiple_scooters_still_loads(tmp_path):
+    configuration = template()
+    del configuration["IMEI_List"], configuration["Logging"]["Timezone"]
+    configuration["IMEI"] = "860000000000000"
+    configuration["TCPServer"]["serverPORT"] = configuration["TCPServer"].pop("BasePort")
+    loaded = main_module.load_configuration(write_configuration(tmp_path, configuration))
+    assert loaded["IMEI_List"] == ["860000000000000"]
+    assert loaded["TCPServer"]["BasePort"] == 38955
+    assert loaded["Logging"]["Timezone"] == "Europe/Berlin"
+
+
 def free_port():
     with socket.create_server(("127.0.0.1", 0)) as probe:
         return probe.getsockname()[1]

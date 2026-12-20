@@ -108,6 +108,8 @@ Open <http://127.0.0.1:8765>. It needs Python 3.11 or newer and nothing else; [d
 
 `configuration.json` is checked at startup: a missing or mistyped key stops the server with a message that names it.
 
+A configuration from before multi-scooter support still works: `"IMEI": "..."` is read as a one-scooter `IMEI_List`, and `TCPServer.serverPORT` as `BasePort`.
+
 | Key | Default | Description |
 |---|---|---|
 | `IMEI_List` | | IMEIs of your scooters, as strings |

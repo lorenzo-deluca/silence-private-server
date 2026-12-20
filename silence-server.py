@@ -37,6 +37,15 @@ def load_configuration(path):
     with open(path) as configuration_file:
         configuration = json.load(configuration_file)
 
+    # Configurations written before multi-scooter support: one IMEI, serverPORT, no Timezone.
+    if "IMEI_List" not in configuration and "IMEI" in configuration:
+        configuration["IMEI_List"] = [configuration.pop("IMEI")]
+    tcp_server, logging_section = configuration.get("TCPServer"), configuration.get("Logging")
+    if isinstance(tcp_server, dict) and "BasePort" not in tcp_server and "serverPORT" in tcp_server:
+        tcp_server["BasePort"] = tcp_server.pop("serverPORT")
+    if isinstance(logging_section, dict):
+        logging_section.setdefault("Timezone", "Europe/Berlin")
+
     imei_list = configuration.get("IMEI_List")
     if not isinstance(imei_list, list) or not imei_list:
         raise SystemExit(f"{path}: IMEI_List must be a non-empty list of IMEIs")
