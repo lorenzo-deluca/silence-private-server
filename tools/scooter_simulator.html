@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scooter simulator</title>
+<!-- The map needs the internet (Leaflet and OpenStreetMap tiles); without it the page works, mapless. -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+  integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <style>
   :root {
     color-scheme: light dark;
@@ -64,6 +69,7 @@
     font-weight: 600; cursor: pointer;
   }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #map { height: 18rem; margin-top: .75rem; border: 1px solid var(--line); border-radius: 8px; }
   #error { color: var(--alert); margin: 0; min-height: 1.4em; }
   dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; margin: 0 0 1rem; align-items: end; }
   @media (max-width: 30rem) { dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -140,6 +146,7 @@
           <label><input type="checkbox" data-control="battery_in"> Battery inserted</label>
           <label><input type="checkbox" data-control="movement_alarm"> Movement alarm</label>
         </div>
+        <div id="map" hidden role="application" aria-label="Map: drag the marker or click to move the scooter"></div>
       </fieldset>
       <p id="error" role="alert"></p>
     </section>
@@ -204,6 +211,11 @@ function render(d) {
   $("odo").textContent = Math.floor(s.odo).toLocaleString("en");
   $("facts").textContent = `${s.voltage.toFixed(1)} V · ${s.current.toFixed(1)} A · ${s.latitude.toFixed(5)}, ${s.longitude.toFixed(5)} · heading ${s.heading}°`;
   for (const key of ["packets", "acknowledged", "waiting", "commands"]) $(key).textContent = d.counters[key];
+  if (marker && Date.now() - movedAt > 1500) {
+    const here = L.latLng(s.latitude, s.longitude);
+    marker.setLatLng(here);
+    if (!map.getBounds().contains(here)) map.panTo(here);  // follow the ride
+  }
 
   const newest = d.log.length ? d.log[d.log.length - 1][0] : 0;
   if (newest === lastEntry) return;
@@ -230,6 +242,24 @@ for (const el of controls) {
 }
 for (const button of document.querySelectorAll("[data-action]")) {
   button.addEventListener("click", () => call({ action: button.dataset.action }).catch(stopped));
+}
+let map, marker, movedAt = 0;
+if (window.L) {
+  $("map").hidden = false;
+  map = L.map("map").setView([45.464211, 9.191383], 15);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  }).addTo(map);
+  marker = L.marker(map.getCenter(), { draggable: true, title: "Scooter" }).addTo(map);
+  const moveTo = (latlng) => {
+    const { lat, lng } = latlng.wrap();
+    movedAt = Date.now();
+    marker.setLatLng([lat, lng]);
+    call({ latitude: lat, longitude: lng }).catch(stopped);
+  };
+  marker.on("dragstart", () => { movedAt = Date.now() + 1e9; });  // hold it while it is dragged
+  marker.on("dragend", () => moveTo(marker.getLatLng()));
+  map.on("click", (event) => moveTo(event.latlng));
 }
 function stopped() {
   $("link").textContent = "Simulator stopped";

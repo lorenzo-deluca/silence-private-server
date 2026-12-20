@@ -46,6 +46,8 @@ To test a server on another machine change `--server`. The page has no password 
 
 **Scooter** is the state the reports are built from. Change a control and a report leaves at once, with the reason a real module gives (power on, journey start, journey stop). While you ride, the position follows speed and heading, the odometer counts and the battery drains; with the charger plugged it fills up. All at the pace of a real scooter, so use the *Battery* and *Odometer* controls to jump ahead.
 
+To put the scooter somewhere, drag the marker on the map or click where it should be: a report with the new position leaves at once. While you ride, the marker follows. The map loads Leaflet and the OpenStreetMap tiles from the internet; offline, use the *Latitude* and *Longitude* fields.
+
 **Link to the server** shows what travels on the TCP connection, newest first: the Z packets sent (`TX`), the acknowledgements and the commands received with the answer given (`RX`). *Waiting* counts the reports the server has not acknowledged yet.
 
 **Disconnect** cuts the link like a scooter that loses its mobile network. Reports wait (the last 10) and leave together at the next login, flagged as stored, as a real module does.
@@ -59,6 +61,7 @@ With the simulator online, this is what a working server does. The topics are un
 | Start the simulator | The page says *Online*. `status/VIN` is `UCYS0000000000000`, `status/status` is `0`, `availability` is `online`. With `HomeAssistantDiscovery` on, Home Assistant shows a new device |
 | Tick *Power*, then untick *Sidestand down* | `status/status` goes to `2`, then `3` |
 | Move *Speed* and *Heading* | `status/status` is `4`; `status/speed`, `status/heading`, `status/latitude` and `status/longitude` follow |
+| Drag the marker on the map | `status/latitude` and `status/longitude` take the new position |
 | Set *Speed* back to 0 | A 99-byte *journey stop* packet in the log, `status/status` back to `3` |
 | Tick *Charger plugged* | `status/status` is `6` and `status/batteryCurrent` is `10.0` |
 | Set *Battery* to 100 | `status/range` is `133` |
