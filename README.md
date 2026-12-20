@@ -93,7 +93,7 @@ The [simulator](docs/simulator.md) plays the Astra module: it logs in to your se
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/simulator-dark.png">
-  <img src="images/simulator-light.png" alt="The simulator page: the scooter and its controls on the left, the frames exchanged with the server on the right" width="800">
+  <img src="images/simulator-light.png" alt="The simulator page: the scooter, its controls and a map of its position on the left, the frames exchanged with the server on the right" width="800">
 </picture>
 
 Add the IMEI `860000000000000` to `IMEI_List`, set `bridgeMode` to `false`, start the server and then, from a clone of this repository:

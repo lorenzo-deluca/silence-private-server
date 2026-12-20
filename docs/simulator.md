@@ -4,7 +4,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/simulator-dark.png">
-  <img src="../images/simulator-light.png" alt="The simulator page: the scooter and its controls on the left, the frames exchanged with the server on the right" width="800">
+  <img src="../images/simulator-light.png" alt="The simulator page: the scooter, its controls and a map of its position on the left, the frames exchanged with the server on the right" width="800">
 </picture>
 
 It is built from the [protocol notes](protocol.md) and from captures of a real module (firmware 7.0.61.35), and `tests/test_scooter_simulator.py` runs it against the real server in CI. It is a test tool, not a second scooter: see its [limits](#limits).
