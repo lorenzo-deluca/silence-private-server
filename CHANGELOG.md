@@ -21,6 +21,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Python 3.11 or newer is required.
 
 ### Fixed
+- The image stopped with `Permission denied` on a `logs/` volume written by an older image, which ran as root.
 - A `configuration.json` from before multi-scooter support (`IMEI`, `TCPServer.serverPORT`, no `Logging.Timezone`) loads again.
 - `packages/scooter_package.yaml` did not load because of a wrong indentation.
 - Expired commands are dropped instead of being sent late.

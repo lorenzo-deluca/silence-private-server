@@ -15,7 +15,8 @@ COPY . .
 
 # Unprivileged user; logs/ is where LogToFile and SaveToDB write.
 RUN useradd --system --uid 1000 --no-create-home app && mkdir -p logs && chown app logs
-USER app
+# No USER: the entry point starts as root to fix the owner of logs/, then runs as app.
 
 EXPOSE 38955
+ENTRYPOINT ["python", "docker-entrypoint.py"]
 CMD ["python", "silence-server.py"]
