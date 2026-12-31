@@ -7,7 +7,7 @@ Where the sources disagree, [Open questions](#open-questions) lists the conflict
 ## Session
 
 1. The module opens a TCP connection to the configured host (`$IPAD1`, default port 38955).
-2. It logs in with a text line: `$ASTRA;AT400;<IMEI>;;<firmware>;Z;0\r\n`. The server checks the IMEI and answers with one ACK byte, `0x06`. In bridge mode the server waits for the Silence cloud to accept the login first.
+2. It logs in with a text line: `$ASTRA;AT400;<IMEI>;;<firmware>;Z;0\r\n`. The server checks the IMEI and answers with one ACK byte, `0x06`. In bridge mode the server lets the Silence cloud answer first, for up to 10 seconds; without an answer it accepts the login itself and tries the cloud again every minute.
 3. The module sends binary **Z packets** (below). The server acknowledges each with `0x06`. Unacknowledged data is re-sent later, often bundled with newer reports.
 4. Commands from the server are text lines ending in `\r\n` (see [Commands](#commands)). The module replies with text lines.
 

@@ -18,6 +18,99 @@ MAX_TEXT_FRAME_BYTES = 1024  # "$..." lines; the longest, $STMS, is about 150 by
 MIN_Z_FRAME_BYTES = 6  # header (4) and CRC (2)
 MAX_FRAME_SECONDS = 30
 
+# Bridge mode: how long the scooter waits for the Silence cloud, and how often it is tried again.
+CLOUD_TIMEOUT = 5  # to accept the connection, then again to confirm the login
+CLOUD_SILENCE_SECONDS = 30  # with reports to acknowledge, before the cloud counts as gone
+CLOUD_RETRY_SECONDS = 60
+
+
+class CloudLink:
+    """The connection to the Silence cloud in bridge mode.
+
+    The scooter's own session must not depend on it. A cloud that is down, silent or gone
+    closes only this connection, raises nothing, and is tried again later.
+    """
+
+    def __init__(self, host, port, receive):
+        self.address = (host, port)
+        self._receive = receive  # SilenceServerService._telegramReceiver
+        self._socket = None
+        self._login = []
+        self._next_try = 0.0
+        self._unacknowledged = 0  # reports sent to the cloud that it has not acknowledged yet
+        self._waiting_since = 0.0
+
+    def open(self, login):
+        """Log in as the scooter. Returns the cloud's answer, empty when there is none."""
+        self._login = login
+        self._next_try = time.monotonic() + CLOUD_RETRY_SECONDS
+        try:
+            self._socket = socket.create_connection(self.address, timeout=CLOUD_TIMEOUT)
+            for data in login:
+                self._socket.sendall(data)
+            answer, crashedFlag = self._receive(self._socket, CLOUD_TIMEOUT, 0.2, "S")
+        except OSError as error:
+            self._lost(error)
+            return []
+        if crashedFlag or not answer:
+            self._lost("it did not confirm the login")
+            return []
+        log.info("Connected to Silence Server")
+        return answer
+
+    def send(self, data, is_report):
+        """False when the cloud is not there to take it: the caller answers the scooter."""
+        if self._socket is None:
+            return False
+        try:
+            self._socket.sendall(data)
+        except OSError as error:
+            self._lost(error)
+            return False
+        if is_report:
+            if not self._unacknowledged:
+                self._waiting_since = time.monotonic()
+            self._unacknowledged += 1
+        return True
+
+    def receive(self):
+        """What the cloud sends to the scooter. While it is away, tries to get it back."""
+        if self._socket is None:
+            if time.monotonic() < self._next_try:
+                return []
+            # The scooter has been logged in for a while: this ACK is not for it.
+            return [m for m in self.open(self._login) if m["protocol"] != "ACK"]
+        messages, crashedFlag = self._receive(self._socket, 0.2, 0.2, "S")
+        if messages:
+            self._waiting_since = time.monotonic()
+            acknowledged = sum(m["protocol"] == "ACK" for m in messages)
+            self._unacknowledged = max(0, self._unacknowledged - acknowledged)
+        if crashedFlag:
+            self._lost("it closed the connection")
+        elif (
+            self._unacknowledged and time.monotonic() - self._waiting_since > CLOUD_SILENCE_SECONDS
+        ):
+            self._lost("it stopped acknowledging")
+        return messages
+
+    def take_orphans(self):
+        """How many reports a lost cloud left without an answer; counts them only once."""
+        if self._socket is not None:
+            return 0
+        orphans, self._unacknowledged = self._unacknowledged, 0
+        return orphans
+
+    def close(self):
+        if self._socket is not None:
+            self._socket.close()
+            self._socket = None
+
+    def _lost(self, reason):
+        self.close()
+        log.warning(
+            f"Silence Server not available ({reason}): going on without it, next try in {CLOUD_RETRY_SECONDS} s"
+        )
+
 
 class SilenceServerService(threading.Thread):
     def __init__(self, configuration, IMEI):
@@ -70,13 +163,10 @@ class SilenceServerService(threading.Thread):
 
         def listenerClient(scooterSocket):
             did_increment_count = False
-            silenceClientSocket = None
+            cloud = CloudLink(self.silenceHOST, self.silencePORT, self._telegramReceiver)
 
             try:
                 # Once connected verify the login
-                if self.bridgeMode:
-                    silenceClientSocket = socket.socket()
-
                 messages, crashedFlag = self._telegramReceiver(scooterSocket, 10, 0.2, "A", True)
 
                 if crashedFlag == 1 or len(messages) == 0:
@@ -104,34 +194,14 @@ class SilenceServerService(threading.Thread):
                             self.newConnectionEvent.set()
                         self.connectionCount = self.connectionCount + 1
                         did_increment_count = True
+                    answer = []
                     if self.bridgeMode:
                         log.info("We're in bridge mode, trying to connect to Silence Server")
-                        silenceClientSocket.connect(
-                            (self.silenceHOST, self.silencePORT)
-                        )  # Trying to connect to Silence Servers.
-                        log.info("Connected to Silence Server")
-
-                        for message in messages:
-                            data = message["data"]
-                            protocol = message["protocol"]
-                            silenceClientSocket.send(data)
-                        dataFromSilence, crashedFlag = self._telegramReceiver(
-                            silenceClientSocket, 10, 0.2, "S"
-                        )
-
-                        if crashedFlag == 1:
-                            raise Exception("crashed socket")
-
-                        elif len(dataFromSilence) > 0:
-                            for message in dataFromSilence:
-                                data = message["data"]
-                                protocol = message["protocol"]
-                                scooterSocket.send(data)  # Sending message to scooter
-                                log.info("login correct sending ack")
-                        else:
-                            raise Exception("silence didn't confirm login, closing")
-
-                    else:
+                        answer = cloud.open([message["data"] for message in messages])
+                    for message in answer:
+                        scooterSocket.send(message["data"])  # Sending message to scooter
+                        log.info("login correct sending ack")
+                    if not answer:  # not in bridge mode, or the cloud is not there
                         scooterSocket.send(self.ACKresponse)
 
                 else:  # If IMEI is wrong throw an exception and close everything
@@ -174,10 +244,11 @@ class SilenceServerService(threading.Thread):
                                 self.parser.parse_message_from_scooter_protocol_Z(data)
                             elif message["protocol"] == "Astra":
                                 self.parser.parse_message_from_scooter_protocol_astra(data)
-                            if self.bridgeMode and len(data) > 1:  # hide response ack to silence
-                                silenceClientSocket.send(data)
+                            if len(data) <= 1:  # an ACK: hide it from silence, and don't answer it
+                                continue
+                            if self.bridgeMode and cloud.send(data, protocol == "Z"):
                                 log.info("sent to silence")
-                            elif len(data) > 1:  # also don't send an ACK in response to an ACK
+                            else:
                                 scooterSocket.send(self.ACKresponse)
                                 log.info("sent ack to scooter")
                     # else:
@@ -240,25 +311,18 @@ class SilenceServerService(threading.Thread):
 
                     if self.bridgeMode:
                         # Checking if Silence has to send anything to the scooter
-                        dataFromSilence, crashedFlag = self._telegramReceiver(
-                            silenceClientSocket, 0.2, 0.2, "S"
-                        )
-                        if crashedFlag == 1:
-                            raise Exception("crashed socket")
-
-                        elif len(dataFromSilence) > 0:
-                            for message in dataFromSilence:
-                                data = message["data"]
-                                protocol = message["protocol"]
-                                if (
-                                    data.decode()[:5] == "$RCAN"
-                                ):  # Don't send Silence the magic tricks we do on CAN
-                                    continue
-                                scooterSocket.send(data)
-                                log.info(f"sent to scooter the data from silence {data}")
-
-                        # else:
-                        #    log.info("no data from silence")
+                        for message in cloud.receive():
+                            data = message["data"]
+                            # Don't send Silence the magic tricks we do on CAN
+                            if data[:5] == b"$RCAN":
+                                continue
+                            scooterSocket.send(data)
+                            log.info(f"sent to scooter the data from silence {data}")
+                        # Reports that a lost cloud left without an answer: they are already
+                        # decoded and published here, so the scooter need not send them again.
+                        orphans = cloud.take_orphans()
+                        if orphans:
+                            scooterSocket.send(self.ACKresponse * orphans)
 
                     if self.newConnectionEvent.is_set():  # A new login arrived; yield our slot.
                         raise Exception("new connection detected, closing the old one")
@@ -273,11 +337,7 @@ class SilenceServerService(threading.Thread):
                 except Exception:
                     log.error("socket scooter already close")
 
-                if silenceClientSocket is not None:
-                    try:
-                        silenceClientSocket.close()
-                    except Exception:
-                        log.error("socket silence server already close")
+                cloud.close()
 
                 if did_increment_count:
                     with self.connectionLock:

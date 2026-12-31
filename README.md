@@ -114,7 +114,7 @@ A configuration from before multi-scooter support still works: `"IMEI": "..."` i
 |---|---|---|
 | `IMEI_List` | | IMEIs of your scooters, as strings |
 | `TCPServer.BasePort` | `38955` | TCP port of the first scooter |
-| `TCPServer.bridgeMode` | `true` | Also forward everything to the Silence cloud, so the official app keeps working |
+| `TCPServer.bridgeMode` | `true` | Also forward everything to the Silence cloud, so the official app keeps working. When the cloud does not answer, the server goes on without it and tries again every minute; the reports of the meantime are not forwarded later |
 | `TCPServer.silenceHOST`, `silencePORT` | `api.connectivity.silence.eco`, `38955` | Silence cloud address for bridge mode |
 | `TCPServer.SaveToDB` | `false` | Store every frame in `logs/silenceLOG.db` (SQLite) |
 | `TCPServer.keepAliveInterval` | `15` | Seconds between keep-alives sent to the scooter, `0` to disable |
