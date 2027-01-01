@@ -17,6 +17,7 @@ import pytest
 from pubsub import pub
 
 import helpers.messageParser as mp
+import services.SilenceServerService as server_module
 from helpers.constants import TOPIC_COMMAND_RECEIVED, TOPIC_SCOOTER_STATUS, scooter_topic
 from services.SilenceServerService import SilenceServerService
 from tools import scooter_simulator as sim
@@ -245,6 +246,115 @@ def test_bridge_mode_relays_both_ways(start):
         )
         assert heard[0] == b"$ASTRA;AT400;860000000000044;;7.0.61.35;Z;0\r\n"
         assert scooter.snapshot()["counters"]["acknowledged"] >= 1  # the cloud's ACK came back
+
+
+class Cloud:
+    """Stands in for the Silence cloud on a fixed port, and can go away and come back."""
+
+    def __init__(self):
+        with socket.create_server(("127.0.0.1", 0)) as free:
+            self.port = free.getsockname()[1]
+        self.heard = []  # one list of frames per connection
+        self.acknowledges = lambda data: True
+        self.listening = None
+        self.connections = []
+
+    def start(self):
+        self.listening = socket.create_server(("127.0.0.1", self.port))
+        threading.Thread(target=self.accept, args=(self.listening,), daemon=True).start()
+
+    def accept(self, listening):
+        with contextlib.suppress(OSError):  # stop() closes the socket
+            while True:
+                connection, _ = listening.accept()
+                self.connections.append(connection)
+                self.heard.append([])
+                threading.Thread(
+                    target=self.serve, args=(connection, self.heard[-1]), daemon=True
+                ).start()
+
+    def serve(self, connection, heard):
+        with contextlib.suppress(OSError):
+            while data := connection.recv(4096):
+                heard.append(data)
+                if self.acknowledges(data):
+                    connection.sendall(b"\x06")
+
+    def stop(self):
+        # shutdown() wakes up the threads that wait on these sockets; close() alone does not.
+        for sock in [self.listening, *self.connections]:
+            with contextlib.suppress(OSError):
+                sock.shutdown(socket.SHUT_RDWR)
+            sock.close()
+        self.connections.clear()
+
+
+@pytest.fixture
+def cloud():
+    cloud = Cloud()
+    yield cloud
+    if cloud.listening:
+        cloud.stop()
+
+
+def bridge(start, imei, cloud):
+    return start(imei, bridgeMode=True, silenceHOST="127.0.0.1", silencePORT=cloud.port)
+
+
+def delivered(scooter):
+    return scooter.snapshot()["counters"]["waiting"] == 0
+
+
+def test_bridge_mode_works_while_the_cloud_is_down(start, cloud):
+    scooter, values = bridge(start, "860000000000045", cloud)  # nobody listens on that port
+
+    wait_for(lambda: values.get("VIN") == FAKE_VIN.decode(), "the first report")
+    command("860000000000045", "TURN_ON_SCOOTER")
+    wait_for(lambda: values["status"] == sim.IGNITION, "the command from MQTT")
+    scooter.handle({"speed": 50})
+    wait_for(lambda: values["status"] == sim.MOVING, "the ride")
+    wait_for(lambda: delivered(scooter), "the ACK of every report")
+
+
+def test_bridge_mode_survives_a_cloud_that_goes_away(monkeypatch, start, cloud):
+    monkeypatch.setattr(server_module, "CLOUD_RETRY_SECONDS", 0.5)
+    cloud.start()
+    scooter, values = bridge(start, "860000000000046", cloud)
+    wait_for(lambda: cloud.heard and len(cloud.heard[0]) >= 2, "a report in the cloud")
+    wait_for(lambda: delivered(scooter), "the ACK of the cloud")
+
+    # A report that the cloud takes and never acknowledges, then the cloud is gone.
+    cloud.acknowledges = lambda data: False
+    scooter.handle({"speed": 30})
+    wait_for(lambda: values.get("speed") == 30, "the report at home")
+    cloud.stop()
+    wait_for(lambda: delivered(scooter), "the ACK of the server instead")
+    scooter.handle({"speed": 40})
+    wait_for(lambda: values["speed"] == 40, "a report without the cloud")
+    wait_for(lambda: delivered(scooter), "its ACK")
+
+    # Back again: the server logs in for the scooter, whose own session never ended.
+    cloud.acknowledges = lambda data: True
+    cloud.start()
+    wait_for(lambda: len(cloud.heard) == 2 and cloud.heard[1], "the new login in the cloud")
+    assert cloud.heard[1][0].startswith(b"$ASTRA;AT400;860000000000046;")
+    scooter.handle({"speed": 50})
+    wait_for(lambda: any(data[:1] == b"Z" for data in cloud.heard[1]), "reports in the cloud")
+    wait_for(lambda: delivered(scooter), "the ACK of the cloud again")
+    assert sum(entry[3] == "Logged in" for entry in scooter.snapshot()["log"]) == 1
+
+
+@pytest.mark.parametrize("login_works", [False, True])
+def test_bridge_mode_gives_up_on_a_silent_cloud(monkeypatch, start, cloud, login_works):
+    monkeypatch.setattr(server_module, "CLOUD_TIMEOUT", 0.3)
+    monkeypatch.setattr(server_module, "CLOUD_SILENCE_SECONDS", 0.3)
+    cloud.acknowledges = lambda data: login_works and data.startswith(b"$ASTRA")
+    cloud.start()
+    scooter, values = bridge(start, f"86000000000005{int(login_works)}", cloud)
+
+    wait_for(lambda: values.get("VIN") == FAKE_VIN.decode(), "the first report")
+    wait_for(lambda: delivered(scooter), "the ACK of the server")
+    assert scooter.snapshot()["link"] == "online"
 
 
 @pytest.fixture

@@ -29,6 +29,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `LogLevel` applies to the console, and the configuration is no longer printed at startup.
 - A range of 128 km or more was published as a negative number.
 - In bridge mode the scooter got the answer to its login 10 seconds late when the cloud answered with a bare acknowledgement.
+- In bridge mode a Silence cloud that was down, silent or disconnected also cut the scooter off from this server, so MQTT and Home Assistant got nothing. The server now goes on without the cloud and tries it again every minute.
 
 ### Security
 - Private vulnerability reporting enabled, see `SECURITY.md`.
