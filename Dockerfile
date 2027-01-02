@@ -1,4 +1,4 @@
-FROM python:3.14-slim
+FROM python:3.15-slim
 
 # The release workflow passes the git tag.
 ARG VERSION=dev
