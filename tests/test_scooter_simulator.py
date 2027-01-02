@@ -252,14 +252,17 @@ class Cloud:
     """Stands in for the Silence cloud on a fixed port, and can go away and come back."""
 
     def __init__(self):
-        with socket.create_server(("127.0.0.1", 0)) as free:
-            self.port = free.getsockname()[1]
+        # Bound, not listening: connections are refused and the port stays taken. A port that
+        # is only free can go to the server under test, which then bridges to itself.
+        self.listening = socket.socket()
+        self.listening.bind(("127.0.0.1", 0))
+        self.port = self.listening.getsockname()[1]
         self.heard = []  # one list of frames per connection
         self.acknowledges = lambda data: True
-        self.listening = None
         self.connections = []
 
     def start(self):
+        self.listening.close()
         self.listening = socket.create_server(("127.0.0.1", self.port))
         threading.Thread(target=self.accept, args=(self.listening,), daemon=True).start()
 
@@ -293,8 +296,7 @@ class Cloud:
 def cloud():
     cloud = Cloud()
     yield cloud
-    if cloud.listening:
-        cloud.stop()
+    cloud.stop()
 
 
 def bridge(start, imei, cloud):
